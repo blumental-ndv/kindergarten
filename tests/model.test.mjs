@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { datesFor, localDate, readState, statement, storageKey } from '../site/model.mjs';
+import { inflectName } from '../site/names.mjs';
 import { encodePdf, wrappedLines } from '../site/pdf.mjs';
 import { supportLink } from '../site/support.mjs';
 
@@ -60,4 +61,23 @@ test('support requires both closed issues, a switch and an HTTPS destination', (
   for (const key of ['enabled', 'issue1Closed', 'issue2Closed']) assert.equal(supportLink({ ...config, [key]: false }), '');
   assert.equal(supportLink({ ...config, url: 'javascript:alert(1)' }), '');
   assert.equal(supportLink(config), config.url);
+});
+
+test('Petrovich inflects full names locally and leaves initials alone', () => {
+  assert.equal(inflectName('  Иванова  Анна Сергеевна ', 'dative'), 'Ивановой Анне Сергеевне');
+  assert.equal(inflectName('Петров Иван Андреевич', 'genitive'), 'Петрова Ивана Андреевича');
+  assert.equal(inflectName('Петрова Мария Ивановна', 'genitive'), 'Петровой Марии Ивановны');
+  assert.equal(inflectName('Иванова А. С.', 'dative'), 'Иванова А. С.');
+});
+
+test('statement uses saved case forms and preserves records from earlier versions', () => {
+  const text = statement({
+    school: { name: 'Учебный сад', director: 'Ивановой Анне Сергеевне' },
+    child: { name: 'Петрова Мария Ивановна', group: 'Образец', nameCase: 'Петровой Марии Ивановны' },
+    parent: { name: 'Петров Иван Андреевич', nameCase: 'Петрова И. А.' },
+    dates: ['2031-01-02'],
+  });
+  assert.match(text, /Ивановой Анне Сергеевне/);
+  assert.match(text, /от Петрова И\. А\./);
+  assert.match(text, /ребёнка Петровой Марии Ивановны/);
 });

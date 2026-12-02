@@ -19,7 +19,7 @@ const types = { '.html': 'text/html', '.css': 'text/css', '.mjs': 'text/javascri
   '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 let offline = false;
 const server = createServer(async (req, res) => {
-  const name = req.url === '/kindergarten/' ? 'index.html' : req.url.match(/^\/kindergarten\/([\w.-]+)$/)?.[1];
+  const name = req.url === '/kindergarten/' ? 'index.html' : req.url.match(/^\/kindergarten\/((?:vendor\/)?[\w.-]+)$/)?.[1];
   try {
     assert.ok(name && types[extname(name)] && !offline);
     const data = await readFile(new URL(`../site/${name}`, import.meta.url));
@@ -96,8 +96,8 @@ try {
     const initial = { setup: !setup.hidden, workspace: !workspace.hidden };
     const fields = [...setup.querySelectorAll('input[required]')].map(input => input.name);
     const values = {
-      childName: 'Первый ребёнок', group: 'Пример 1',
-      parentName: 'Первого родителя', schoolName: 'Учебный сад',
+      childName: 'Петрова Мария Ивановна', group: 'Пример 1',
+      parentName: 'Петров Иван Андреевич', schoolName: 'Учебный сад',
     };
     for (const [field, value] of Object.entries(values)) setup.elements[field].value = value;
     setup.requestSubmit();
@@ -105,9 +105,12 @@ try {
     setup.elements.director.value = '   ';
     setup.requestSubmit();
     const whitespaceRejected = !setup.hidden && !localStorage.getItem('kindergarten:v1');
-    setup.elements.director.value = 'Тестовому заведующему';
+    setup.elements.director.value = 'Иванова Анна Сергеевна';
+    setup.elements.director.dispatchEvent(new Event('input'));
+    const proposal = setup.elements.directorCase.placeholder;
+    setup.elements.parentNameCase.value = 'Петрова И. А.';
     setup.requestSubmit();
-    return { initial, fields, directorRequired, whitespaceRejected,
+    return { initial, fields, directorRequired, whitespaceRejected, proposal,
       finished: setup.hidden && !workspace.hidden, focus: document.activeElement.id,
       text: document.getElementById('draft').value };
   });
@@ -117,8 +120,10 @@ try {
   assert.equal(setupResult.whitespaceRejected, true);
   assert.equal(setupResult.finished, true);
   assert.equal(setupResult.focus, 'request-heading');
-  assert.match(setupResult.text, /Тестовому заведующему/);
-  assert.match(setupResult.text, /Первый ребёнок/);
+  assert.equal(setupResult.proposal, 'Ивановой Анне Сергеевне');
+  assert.match(setupResult.text, /Ивановой Анне Сергеевне/);
+  assert.match(setupResult.text, /от Петрова И\. А\./);
+  assert.match(setupResult.text, /Петровой Марии Ивановны/);
 
   const summary = await evaluate(() => {
     const form = (id, fields) => {
@@ -198,7 +203,8 @@ try {
     const form = document.getElementById('parents-form');
     form.querySelector('button.remove').click();
     return document.getElementById('parent').selectedOptions[0].textContent;
-  }), 'Первого родителя');
+  }), 'Петров Иван Андреевич');
+  assert.match(await evaluate(() => document.getElementById('draft').value), /от Петрова И\. А\./);
   console.log('First-run setup, mobile viewport, family records, date range, manual text, touch signature, PDF share payload and offline reload passed.');
 } catch (error) {
   if (browserLog) console.error(browserLog);
