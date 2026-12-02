@@ -62,6 +62,34 @@ export function wrappedLines(text, fits) {
   return lines;
 }
 
+function formattedLines(paragraph, ctx, maxWidth) {
+  const fonts = ['32px Georgia, serif', 'bold 32px Georgia, serif'];
+  const spans = [];
+  let plain = '';
+  for (const part of paragraph.trim().split(/(\*\*[^*]+\*\*)/)) {
+    if (!part) continue;
+    const bold = part.startsWith('**') && part.endsWith('**') && part.length > 4;
+    let text = (bold ? part.slice(2, -2) : part).replace(/\s+/g, ' ');
+    if (!plain || plain.endsWith(' ')) text = text.trimStart();
+    const start = plain.length;
+    plain += text;
+    spans.push({ start, end: plain.length, font: fonts[Number(bold)] });
+  }
+
+  ctx.font = spans.some(span => span.font === fonts[1]) ? fonts[1] : fonts[0];
+  const lines = wrappedLines(plain, line => ctx.measureText(line).width <= maxWidth);
+  let offset = 0;
+  return lines.map(line => {
+    const start = plain.indexOf(line, offset);
+    offset = start + line.length;
+    return spans.filter(span => span.start < offset && span.end > start).map(span => {
+      const text = plain.slice(Math.max(start, span.start), Math.min(offset, span.end));
+      ctx.font = span.font;
+      return { text, font: span.font, width: ctx.measureText(text).width };
+    });
+  });
+}
+
 export function makePdf(text, signature) {
   const width = 1240;
   const height = 1754;
@@ -71,13 +99,11 @@ export function makePdf(text, signature) {
   page.width = width;
   page.height = height;
   const ctx = page.getContext('2d', { alpha: false });
-  ctx.font = '32px Georgia, serif';
   const paragraphs = text.split('\n');
   const titleIndex = paragraphs.findIndex(line => line.trim() === 'Заявление');
   const lines = paragraphs.flatMap((paragraph, index) => {
     const align = index === titleIndex ? 'center' : index < titleIndex ? 'right' : 'left';
-    return wrappedLines(paragraph, line => ctx.measureText(line).width <= width - 2 * margin)
-      .map(line => ({ line, align }));
+    return formattedLines(paragraph, ctx, width - 2 * margin).map(runs => ({ runs, align }));
   });
   const horizontal = { left: margin, center: width / 2, right: width - margin };
   const images = [];
@@ -93,13 +119,26 @@ export function makePdf(text, signature) {
     images.push({ width, height, bytes: Uint8Array.from(atob(encoded), character => character.charCodeAt(0)) });
   }
   startPage();
-  for (const { line, align } of lines) {
+  for (const { runs, align } of lines) {
     if (y > height - margin) {
       savePage();
       startPage();
     }
-    ctx.textAlign = align;
-    ctx.fillText(line, horizontal[align], y);
+    if (runs.length === 1) {
+      ctx.textAlign = align;
+      ctx.font = runs[0].font;
+      ctx.fillText(runs[0].text, horizontal[align], y);
+    } else if (runs.length > 1) {
+      const lineWidth = runs.reduce((total, run) => total + run.width, 0);
+      const shift = align === 'center' ? lineWidth / 2 : align === 'right' ? lineWidth : 0;
+      let x = horizontal[align] - shift;
+      ctx.textAlign = 'left';
+      for (const run of runs) {
+        ctx.font = run.font;
+        ctx.fillText(run.text, x, y);
+        x += run.width;
+      }
+    }
     y += lineHeight;
   }
   if (y + 140 > height - margin) {
@@ -107,6 +146,7 @@ export function makePdf(text, signature) {
     startPage();
   }
   ctx.textAlign = 'left';
+  ctx.font = '32px Georgia, serif';
   ctx.fillText('Подпись:', margin, y + 72);
   if (signature) ctx.drawImage(signature, margin + 170, y + 5, 400, 120);
   else ctx.fillRect(margin + 170, y + 76, 230, 2);

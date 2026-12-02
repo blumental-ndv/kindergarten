@@ -28,7 +28,8 @@ test('statement includes Cyrillic, inclusive period, default reason and issue da
   });
   assert.match(content, /^В Учебный сад\nЗаведующему\nТестовому заведующему/);
   assert.match(content, /от Учебного родителя/);
-  assert.match(content, /с 02\.01\.2031 по 03\.01\.2031 включительно по семейным обстоятельствам/);
+  assert.match(content, /\*\*с 02\.01\.2031 по 03\.01\.2031 включительно\*\* по семейным обстоятельствам/);
+  assert.match(content, /С момента получения настоящего заявления детским садом принимаю полную ответственность/);
   assert.match(content, /Дата составления: 31\.12\.2030/);
 });
 
@@ -82,7 +83,7 @@ test('statement uses saved case forms and preserves records from earlier version
   });
   assert.match(text, /Ивановой Анне Сергеевне/);
   assert.match(text, /от Петрова И\. А\./);
-  assert.match(text, /ребёнка Петровой Марии Ивановны/);
+  assert.match(text, /моему ребёнку: \*\*Петровой Марии Ивановне\*\* воспитаннице группы: \*\*«Образец»\*\*/);
 });
 
 test('statement refreshes previously automatic initials but retains explicit and legacy text', () => {
