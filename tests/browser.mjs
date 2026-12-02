@@ -186,6 +186,12 @@ try {
 
   const pdf = await evaluate(async () => {
     let exported;
+    const painted = [];
+    const fillText = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (text, x, y) {
+      painted.push({ text, align: this.textAlign, x });
+      return fillText.call(this, text, x, y);
+    };
     Object.defineProperty(navigator, 'canShare', { value: ({ files }) => files.length === 1 });
     Object.defineProperty(navigator, 'share', { value: ({ files }) => { exported = files[0]; return Promise.resolve(); } });
     const draft = document.getElementById('draft');
@@ -193,11 +199,15 @@ try {
     document.getElementById('share').click();
     const bytes = await exported.arrayBuffer();
     const source = new TextDecoder().decode(bytes);
-    return { signature: source.slice(0, 8), pages: Number(source.match(/\/Count (\d+)/)[1]), type: exported.type };
+    return { signature: source.slice(0, 8), pages: Number(source.match(/\/Count (\d+)/)[1]), type: exported.type, painted };
   });
   assert.equal(pdf.signature, '%PDF-1.4');
   assert.equal(pdf.type, 'application/pdf');
   assert.ok(pdf.pages > 1);
+  assert.deepEqual(pdf.painted.find(line => line.text === 'В Учебный сад'), { text: 'В Учебный сад', align: 'right', x: 1118 });
+  assert.equal(pdf.painted.find(line => line.text === 'Заведующей').align, 'right');
+  assert.deepEqual(pdf.painted.find(line => line.text === 'Заявление'), { text: 'Заявление', align: 'center', x: 620 });
+  assert.equal(pdf.painted.find(line => line.text.startsWith('Прошу разрешить')).align, 'left');
 
   offline = true;
   await command('Page.reload', { ignoreCache: false });
