@@ -18,11 +18,15 @@ const profile = await mkdtemp(join(tmpdir(), 'kindergarten-test-'));
 const types = { '.html': 'text/html', '.css': 'text/css', '.mjs': 'text/javascript', '.js': 'text/javascript',
   '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 let offline = false;
+let release = 1;
 const server = createServer(async (req, res) => {
   const name = req.url === '/kindergarten/' ? 'index.html' : req.url.match(/^\/kindergarten\/((?:vendor\/)?[\w.-]+)$/)?.[1];
   try {
     assert.ok(name && types[extname(name)] && !offline);
-    const data = await readFile(new URL(`../site/${name}`, import.meta.url));
+    let data = await readFile(new URL(`../site/${name}`, import.meta.url));
+    if (name === 'sw.js') data = data.toString().replace(/const cacheName = .+;/,
+      `const cacheName = prefix + 'test-${release}';`);
+    if (name === 'index.html') data = data.toString().replace('<html lang="ru">', `<html lang="ru" data-release="${release}">`);
     res.writeHead(200, { 'Content-Type': types[extname(name)] }).end(data);
   } catch {
     res.writeHead(404).end();
@@ -224,7 +228,29 @@ try {
   }));
   assert.deepEqual(reset.stored, { school: { name: 'Учебный сад' }, children: [], parents: [], childId: '', parentId: '' });
   assert.equal(reset.school, 'Учебный сад');
-  console.log('First-run setup, mobile viewport, family records, date range, manual text, touch signature, PDF share payload and offline reload and personal data reset passed.');
+  offline = false;
+  release = 2;
+  await evaluate(async () => {
+    document.getElementById('setup').elements.parentName.value = 'Несохранённое имя';
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      document.documentElement.dataset.updatedWorker = 'yes';
+    }, { once: true });
+    const registration = await navigator.serviceWorker.ready;
+    await registration.update();
+  });
+  await until(() => evaluate(() => document.documentElement.dataset.updatedWorker === 'yes'));
+  assert.equal(await evaluate(() => document.getElementById('setup').elements.parentName.value), 'Несохранённое имя');
+  assert.equal(await evaluate(() => document.documentElement.dataset.release), '1');
+  offline = true;
+  await command('Page.reload', { ignoreCache: false });
+  await until(() => evaluate(() => document.documentElement.dataset.release === '2' &&
+    document.getElementById('setup')?.hidden === false));
+  const parentLabels = await evaluate(() => [
+    document.querySelector('#setup input[name=parentName]').labels[0].textContent,
+    document.querySelector('#parents-form input[name=name]').labels[0].textContent,
+  ]);
+  assert.deepEqual(parentLabels, ['ФИО родителя (как в документах)', 'ФИО родителя (как в документах)']);
+  console.log('First-run setup, touch signature, PDF, offline reload, personal data reset and service worker update passed.');
 } catch (error) {
   if (browserLog) console.error(browserLog);
   throw error;
