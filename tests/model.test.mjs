@@ -63,11 +63,14 @@ test('support requires both closed issues, a switch and an HTTPS destination', (
   assert.equal(supportLink(config), config.url);
 });
 
-test('Petrovich inflects full names locally and leaves initials alone', () => {
+test('Petrovich handles full names and recognizes typical surnames with initials', () => {
   assert.equal(inflectName('  Иванова  Анна Сергеевна ', 'dative'), 'Ивановой Анне Сергеевне');
   assert.equal(inflectName('Петров Иван Андреевич', 'genitive'), 'Петрова Ивана Андреевича');
   assert.equal(inflectName('Петрова Мария Ивановна', 'genitive'), 'Петровой Марии Ивановны');
-  assert.equal(inflectName('Иванова А. С.', 'dative'), 'Иванова А. С.');
+  assert.equal(inflectName('Иванова А. С.', 'dative'), 'Ивановой А. С.');
+  assert.equal(inflectName('Петров И. А.', 'dative'), 'Петрову И. А.');
+  assert.equal(inflectName('Ковалёва А. С.', 'dative'), 'Ковалёвой А. С.');
+  assert.equal(inflectName('Ким А. С.', 'dative'), 'Ким А. С.');
 });
 
 test('statement uses saved case forms and preserves records from earlier versions', () => {
@@ -80,4 +83,18 @@ test('statement uses saved case forms and preserves records from earlier version
   assert.match(text, /Ивановой Анне Сергеевне/);
   assert.match(text, /от Петрова И\. А\./);
   assert.match(text, /ребёнка Петровой Марии Ивановны/);
+});
+
+test('statement refreshes previously automatic initials but retains explicit and legacy text', () => {
+  const input = {
+    school: { name: 'Учебный сад', director: 'Иванова А. С.', directorCase: 'Иванова А. С.' },
+    child: { name: 'Учебный ребёнок', group: 'Образец' },
+    parent: { name: 'Учебного родителя' },
+    dates: ['2031-01-02'],
+  };
+  assert.ok(statement(input).includes('Заведующему\nИвановой А. С.'));
+  input.school.directorCaseManual = true;
+  assert.ok(statement(input).includes('Заведующему\nИванова А. С.'));
+  delete input.school.directorCase;
+  assert.ok(statement(input).includes('Заведующему\nИванова А. С.'));
 });

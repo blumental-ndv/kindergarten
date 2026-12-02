@@ -110,7 +110,7 @@ try {
     setup.elements.director.value = '   ';
     setup.requestSubmit();
     const whitespaceRejected = !setup.hidden && !localStorage.getItem('kindergarten:v1');
-    setup.elements.director.value = 'Иванова Анна Сергеевна';
+    setup.elements.director.value = 'Иванова А. С.';
     setup.elements.director.dispatchEvent(new Event('input'));
     const proposal = setup.elements.directorCase.placeholder;
     setup.requestSubmit();
@@ -130,8 +130,8 @@ try {
   assert.equal(setupResult.whitespaceRejected, true);
   assert.equal(setupResult.finished, true);
   assert.equal(setupResult.focus, 'request-heading');
-  assert.equal(setupResult.proposal, 'Ивановой Анне Сергеевне');
-  assert.match(setupResult.text, /Ивановой Анне Сергеевне/);
+  assert.equal(setupResult.proposal, 'Ивановой А. С.');
+  assert.match(setupResult.text, /Ивановой А\. С\./);
   assert.match(setupResult.text, /от Петрова И\. А\./);
   assert.match(setupResult.text, /Петровой Марии Ивановны/);
 
