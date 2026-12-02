@@ -1,4 +1,4 @@
-import { datesFor, defaultReason, localDate, readState, statement, storageKey } from './model.mjs';
+import { datesFor, defaultReason, emptyState, localDate, readState, statement, storageKey } from './model.mjs';
 import { inflectName } from './names.mjs';
 import { makePdf } from './pdf.mjs';
 import { supportLink } from './support.mjs';
@@ -249,6 +249,29 @@ setup.addEventListener('submit', event => {
   workspace.hidden = false;
   $('request-heading').focus();
 });
+$('reset-personal-data').addEventListener('click', () => {
+  const confirmed = window.confirm('Удалить карточки детей и родителей, ФИО заведующего и все подписи? Название детского сада сохранится.');
+  if (!confirmed) return;
+
+  const reset = emptyState();
+  if (state.school.name) reset.school.name = state.school.name;
+  try {
+    storage?.setItem(storageKey, JSON.stringify(reset));
+  } catch {
+    const message = $('reset-status');
+    message.textContent = 'Не удалось удалить сохранённые данные. Попробуйте ещё раз.';
+    message.hidden = false;
+    return;
+  }
+  window.location.reload();
+});
+
+window.addEventListener('storage', event => {
+  if (event.storageArea !== storage || event.key !== storageKey) return;
+  const saved = readState(storage);
+  if (!saved.children.length && !saved.parents.length && !saved.school.director) window.location.reload();
+});
+
 $('reason').value = defaultReason;
 $('start').value = $('end').value = localDate();
 request.addEventListener('submit', event => event.preventDefault());

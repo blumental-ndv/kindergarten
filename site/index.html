@@ -13,7 +13,7 @@
 </head>
 <body>
 <main>
-  <header><h1>Заявление в детский сад</h1><p>Оформите отсутствие ребёнка. Реквизиты и подписи хранятся на этом устройстве.</p></header>
+  <header><h1>Заявление в детский сад</h1><p>Оформите отсутствие ребёнка. Реквизиты и подписи хранятся на вашем устройстве, данные никуда не передаются</p></header>
   <form id="setup" class="card" hidden>
     <h2>Заполните реквизиты для первого заявления</h2>
     <p>Введите фамилию, имя и отчество как в документах. Падежи подставятся автоматически.</p>
@@ -97,6 +97,10 @@
           <div class="actions"><button type="submit">Сохранить</button><button type="button" class="secondary remove">Удалить</button></div>
         </form>
       </div>
+      <div class="actions">
+        <button id="reset-personal-data" class="secondary" type="button">Сбросить имена и подписи</button>
+      </div>
+      <p id="reset-status" role="status" hidden></p>
     </details>
     <section class="card">
       <h2>Текст заявления</h2>

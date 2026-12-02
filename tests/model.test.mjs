@@ -26,7 +26,7 @@ test('statement includes Cyrillic, inclusive period, default reason and issue da
     dates: ['2031-01-02', '2031-01-03'],
     now: new Date(2030, 11, 31),
   });
-  assert.match(content, /Учебный сад/);
+  assert.match(content, /^Учебный сад\n\nЗаведующему\nТестовому заведующему/);
   assert.match(content, /от Учебного родителя/);
   assert.match(content, /с 02\.01\.2031 по 03\.01\.2031 включительно по семейным обстоятельствам/);
   assert.match(content, /Дата составления: 31\.12\.2030/);
