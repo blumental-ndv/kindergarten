@@ -172,6 +172,13 @@ try {
 
   const point = await evaluate(() => {
     const canvas = document.getElementById('signature');
+    const ink = canvas.getContext('2d');
+    window.testSignatureCurves = [];
+    const quadraticCurveTo = ink.quadraticCurveTo.bind(ink);
+    ink.quadraticCurveTo = (...points) => {
+      window.testSignatureCurves.push(ink.lineWidth);
+      return quadraticCurveTo(...points);
+    };
     canvas.scrollIntoView({ block: 'center' });
     const bounds = canvas.getBoundingClientRect();
     return { x: bounds.left + 20, y: bounds.top + 20, height: bounds.height };
@@ -179,7 +186,13 @@ try {
   assert.ok(point.height >= 130, 'The signature field should be at least 130px tall at a 375px viewport.');
   await command('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: point.x, y: point.y }] });
   await command('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: point.x + 45, y: point.y + 20 }] });
+  await command('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: point.x + 65, y: point.y + 10 }] });
+  await command('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: point.x + 95, y: point.y + 5 }] });
   await command('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  const handwrittenWidths = await evaluate(() => window.testSignatureCurves);
+  assert.ok(handwrittenWidths.length >= 2);
+  assert.ok(new Set(handwrittenWidths).size > 1);
+  assert.ok(handwrittenWidths.every(width => width >= 4.8 && width <= 7.2));
   assert.equal(await evaluate(() => {
     document.getElementById('save-ink').click();
     return (JSON.parse(localStorage.getItem('kindergarten:v1')).parents[1].signature || '').startsWith('data:image/png;');
@@ -213,6 +226,7 @@ try {
     document.getElementById('save-ink').click();
     return { before, after: savedSignature(), status: document.getElementById('signature-photo-status').textContent };
   });
+  assert.deepEqual(await evaluate(() => window.testSignatureCurves), handwrittenWidths);
   assert.equal(savedPhoto.status, 'Фото добавлено в заявление.');
   assert.equal(savedPhoto.before, previousSignature);
   assert.notEqual(savedPhoto.after, previousSignature);

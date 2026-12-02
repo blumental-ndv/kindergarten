@@ -16,7 +16,7 @@ const canvas = $('signature');
 const ink = canvas.getContext('2d');
 const photoInput = $('signature-photo');
 const photoStatus = $('signature-photo-status');
-let pointer = null;
+let stroke = null;
 let hasInk = false;
 let signatureVersion = 0;
 let manuallyEdited = false;
@@ -72,8 +72,9 @@ function refreshDraft() {
 
 function clearInk() {
   signatureVersion++;
-  if (pointer !== null && canvas.hasPointerCapture(pointer)) canvas.releasePointerCapture(pointer);
-  pointer = null;
+  const pointer = stroke?.pointer;
+  stroke = null;
+  if (pointer !== undefined && canvas.hasPointerCapture(pointer)) canvas.releasePointerCapture(pointer);
   ink.clearRect(0, 0, canvas.width, canvas.height);
   hasInk = false;
   photoStatus.textContent = '';
@@ -317,41 +318,69 @@ $('reset-draft').addEventListener('click', () => {
 });
 refreshDraft();
 
-function point(event) {
-  const bounds = canvas.getBoundingClientRect();
-  return [(event.clientX - bounds.left) * canvas.width / bounds.width,
-    (event.clientY - bounds.top) * canvas.height / bounds.height];
+function sample(event, bounds) {
+  return {
+    x: (event.clientX - bounds.left) * canvas.width / bounds.width,
+    y: (event.clientY - bounds.top) * canvas.height / bounds.height,
+    time: event.timeStamp,
+  };
+}
+
+function appendSignatureSample(next) {
+  const { last, end, width } = stroke;
+  const distance = Math.hypot(next.x - last.x, next.y - last.y);
+  if (!distance) return;
+  const speed = distance / Math.max(1, next.time - last.time);
+  const targetWidth = 4.8 + 2.4 / (1 + speed);
+  const smoothedWidth = width * .7 + targetWidth * .3;
+  const midpoint = { x: (last.x + next.x) / 2, y: (last.y + next.y) / 2 };
+
+  ink.lineWidth = smoothedWidth;
+  ink.beginPath();
+  ink.moveTo(end.x, end.y);
+  ink.quadraticCurveTo(last.x, last.y, midpoint.x, midpoint.y);
+  ink.stroke();
+  stroke.last = next;
+  stroke.end = midpoint;
+  stroke.width = smoothedWidth;
+}
+
+function finishSignature(event) {
+  if (event.pointerId !== stroke?.pointer) return;
+  if (event.type === 'pointerup') appendSignatureSample(sample(event, canvas.getBoundingClientRect()));
+  const { last, end, width } = stroke;
+  if (end.x !== last.x || end.y !== last.y) {
+    ink.lineWidth = width;
+    ink.beginPath();
+    ink.moveTo(end.x, end.y);
+    ink.lineTo(last.x, last.y);
+    ink.stroke();
+  }
+  stroke = null;
 }
 
 ink.strokeStyle = ink.fillStyle = '#152c50';
-ink.lineWidth = 6;
 ink.lineCap = 'round';
 ink.lineJoin = 'round';
 canvas.addEventListener('pointerdown', event => {
-  if (pointer !== null || event.button !== 0) return;
+  if (stroke || event.button !== 0) return;
   signatureVersion++;
-  pointer = event.pointerId;
-  canvas.setPointerCapture(pointer);
-  const [x, y] = point(event);
+  const point = sample(event, canvas.getBoundingClientRect());
+  stroke = { pointer: event.pointerId, last: point, end: point, width: 6 };
+  canvas.setPointerCapture(stroke.pointer);
   ink.beginPath();
-  ink.arc(x, y, ink.lineWidth / 2, 0, Math.PI * 2);
+  ink.arc(point.x, point.y, stroke.width / 2, 0, Math.PI * 2);
   ink.fill();
-  ink.beginPath();
-  ink.moveTo(x, y);
   hasInk = true;
 });
 canvas.addEventListener('pointermove', event => {
-  if (event.pointerId !== pointer) return;
-  const [x, y] = point(event);
-  ink.lineTo(x, y);
-  ink.stroke();
-  ink.beginPath();
-  ink.moveTo(x, y);
+  if (event.pointerId !== stroke?.pointer) return;
+  const bounds = canvas.getBoundingClientRect();
+  const events = event.getCoalescedEvents?.();
+  for (const point of events?.length ? events : [event]) appendSignatureSample(sample(point, bounds));
 });
 for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-  canvas.addEventListener(name, event => {
-    if (event.pointerId === pointer) pointer = null;
-  });
+  canvas.addEventListener(name, finishSignature);
 }
 $('choose-signature-photo').addEventListener('click', () => photoInput.click());
 photoInput.addEventListener('change', async () => {
