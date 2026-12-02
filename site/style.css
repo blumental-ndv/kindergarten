@@ -1,0 +1,40 @@
+:root {
+  color-scheme: light;
+  font: 16px/1.5 system-ui, sans-serif;
+  color: #23332a;
+  background: #f6f7ee;
+  --accent: #205840;
+  --line: #c9d6cb;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+main { width: min(100% - 2rem, 48rem); margin: 2rem auto 4rem; }
+header { margin: 0 0 1.5rem; }
+h1 { font-size: clamp(2rem, 7vw, 3.25rem); letter-spacing: -.05em; line-height: 1.05; margin: 0; }
+h2 { font-size: 1.2rem; margin: 0; }
+h3 { font-size: 1rem; margin-bottom: 0; }
+p { margin: .55rem 0 0; }
+.card { display: grid; gap: .85rem; padding: 1.1rem; margin-bottom: 1rem; background: #fff; border: 1px solid var(--line); border-radius: 1rem; }
+summary { cursor: pointer; font-weight: 650; min-height: 2.75rem; align-content: center; }
+label, form, .columns { display: grid; gap: .55rem; min-width: 0; }
+.columns { gap: .9rem; }
+input, select, textarea, button { font: inherit; }
+input:not([type=radio]), select, textarea { min-width: 0; width: 100%; min-height: 2.75rem; border: 1px solid var(--line); padding: .55rem; border-radius: .5rem; background: #fcfdfb; color: inherit; }
+textarea { resize: vertical; }
+button, .choices span { min-height: 2.75rem; border: 1px solid var(--accent); border-radius: .6rem; padding: .5rem .85rem; }
+button { background: var(--accent); color: white; cursor: pointer; }
+button.secondary, .choices span { background: white; color: var(--accent); }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 3px solid #995300; outline-offset: 3px; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+legend { margin-bottom: .45rem; }
+.actions, .choices { display: flex; flex-wrap: wrap; gap: .55rem; }
+.choices label { position: relative; cursor: pointer; }
+.choices input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.choices input:checked + span { background: var(--accent); color: white; }
+.choices input:focus-visible + span { outline: 3px solid #995300; outline-offset: 3px; }
+canvas { display: block; width: 100%; aspect-ratio: 10 / 3; background: #fcfdfb; border: 1px dashed #7b9182; border-radius: .5rem; touch-action: none; }
+#status:empty { display: none; }
+footer a { color: var(--accent); }
+@media (min-width: 38rem) { .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }

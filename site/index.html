@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#f6f7ee">
+  <link rel="manifest" href="./app.webmanifest">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+  <title>Заявление в детский сад</title>
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<main>
+  <header><h1>Заявление в детский сад</h1><p>Оформите отсутствие ребёнка. Реквизиты и подписи хранятся на этом устройстве.</p></header>
+  <form id="request" class="card">
+    <h2>Параметры заявления</h2>
+    <div class="columns">
+      <label>Ребёнок<select id="child" required></select></label>
+      <label>Родитель<select id="parent" required></select></label>
+    </div>
+    <fieldset><legend>Когда ребёнка не будет</legend>
+      <div class="choices">
+        <label><input type="radio" name="when" value="today" checked><span>Сегодня</span></label>
+        <label><input type="radio" name="when" value="tomorrow"><span>Завтра</span></label>
+        <label><input type="radio" name="when" value="date"><span>Другая дата</span></label>
+        <label><input type="radio" name="when" value="period"><span>Период</span></label>
+      </div>
+    </fieldset>
+    <div id="dates" class="columns" hidden>
+      <label>Дата начала<input type="date" id="start"></label>
+      <label id="end-label" hidden>Дата окончания<input type="date" id="end"></label>
+    </div>
+    <label>Причина<input id="reason" maxlength="250" value="по семейным обстоятельствам" required></label>
+  </form>
+  <details id="profiles" class="card">
+    <summary>Реквизиты детского сада и семьи</summary>
+    <form id="school-form">
+      <h3>Детский сад</h3>
+      <label>Название детского сада<input name="name" maxlength="180" required></label>
+      <label>ФИО заведующего в дательном падеже<input name="director" maxlength="150" required></label>
+      <button type="submit">Сохранить детский сад</button>
+    </form>
+    <div class="columns">
+      <form id="children-form">
+        <h3>Дети</h3>
+        <label>Карточка<select name="record"></select></label>
+        <label>ФИО ребёнка<input name="name" maxlength="150" required></label>
+        <label>Группа<input name="group" maxlength="100" required></label>
+        <div class="actions"><button type="submit">Сохранить</button><button type="button" class="secondary remove">Удалить</button></div>
+      </form>
+      <form id="parents-form">
+        <h3>Родители</h3>
+        <label>Карточка<select name="record"></select></label>
+        <label>ФИО родителя в родительном падеже<input name="name" maxlength="150" required></label>
+        <div class="actions"><button type="submit">Сохранить</button><button type="button" class="secondary remove">Удалить</button></div>
+      </form>
+    </div>
+  </details>
+  <section class="card">
+    <h2>Текст заявления</h2>
+    <label for="draft">Проверьте и при необходимости отредактируйте</label>
+    <textarea id="draft" rows="11" maxlength="12000" spellcheck="true"></textarea>
+    <button id="reset-draft" class="secondary" type="button">Обновить из реквизитов и дат</button>
+  </section>
+  <section class="card">
+    <h2>Подпись</h2>
+    <p id="signature-help">Распишитесь пальцем или мышью. Можно оставить поле пустым.</p>
+    <canvas id="signature" width="900" height="270" aria-describedby="signature-help"></canvas>
+    <div class="actions"><button id="clear" class="secondary" type="button">Очистить</button><button id="save-ink" class="secondary" type="button">Запомнить для родителя</button><button id="forget-ink" class="secondary" type="button">Удалить сохранённую</button></div>
+  </section>
+  <section class="card">
+    <h2>Готовое заявление</h2>
+    <div class="actions"><button id="download" type="button">Скачать PDF</button><button id="share" type="button" class="secondary">Поделиться PDF</button></div>
+    <p id="status" role="status" aria-live="polite"></p>
+  </section>
+  <footer id="support" hidden><a rel="noopener noreferrer">Поддержать автора через СБП</a></footer>
+</main>
+</body>
+</html>

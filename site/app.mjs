@@ -1,0 +1,269 @@
+import { datesFor, defaultReason, localDate, readState, statement, storageKey } from './model.mjs';
+import { makePdf } from './pdf.mjs';
+import { supportLink } from './support.mjs';
+
+const $ = id => document.getElementById(id);
+let storage;
+try { storage = window.localStorage; } catch { /* The current session can still work. */ }
+const state = readState(storage);
+const status = message => { $('status').textContent = message; };
+const request = $('request');
+const draft = $('draft');
+const canvas = $('signature');
+const ink = canvas.getContext('2d');
+let pointer = null;
+let hasInk = false;
+let signatureVersion = 0;
+let manuallyEdited = false;
+let lastDate = localDate();
+
+function persist(message) {
+  try {
+    storage.setItem(storageKey, JSON.stringify(state));
+    status(message);
+  } catch {
+    status('Устройство не сохранило изменения. Они доступны до закрытия страницы.');
+  }
+}
+
+function options(select, records, current, placeholder) {
+  select.replaceChildren(new Option(placeholder, ''), ...records.map(record => new Option(record.name, record.id)));
+  select.value = current;
+  if (select.selectedIndex < 0) select.value = '';
+}
+
+function selected(kind) {
+  return state[kind].find(record => record.id === state[kind === 'children' ? 'childId' : 'parentId']);
+}
+
+function refreshSelections() {
+  options($('child'), state.children, state.childId, 'Выберите ребёнка');
+  options($('parent'), state.parents, state.parentId, 'Выберите родителя');
+}
+
+function requestDates() {
+  return datesFor(request.elements.when.value, $('start').value, $('end').value);
+}
+
+function hasProfiles() {
+  return Boolean(state.school.name && state.school.director && selected('children') && selected('parents'));
+}
+
+function refreshDraft() {
+  const mode = request.elements.when.value;
+  $('dates').hidden = mode === 'today' || mode === 'tomorrow';
+  $('end-label').hidden = mode !== 'period';
+  if (manuallyEdited) return;
+  lastDate = localDate();
+  const reason = $('reason').value.trim();
+  try {
+    draft.value = hasProfiles() && reason
+      ? statement({ school: state.school, child: selected('children'), parent: selected('parents'), dates: requestDates(), reason })
+      : '';
+  } catch {
+    draft.value = '';
+  }
+}
+
+function clearInk() {
+  signatureVersion++;
+  if (pointer !== null && canvas.hasPointerCapture(pointer)) canvas.releasePointerCapture(pointer);
+  pointer = null;
+  ink.clearRect(0, 0, canvas.width, canvas.height);
+  hasInk = false;
+}
+
+function refreshInk() {
+  clearInk();
+  const saved = selected('parents')?.signature;
+  if (!saved) return;
+  const version = signatureVersion;
+  const image = new Image();
+  image.onload = () => {
+    if (version !== signatureVersion) return;
+    ink.drawImage(image, 0, 0);
+    hasInk = true;
+  };
+  image.src = saved;
+}
+
+function bindProfiles(kind, fields, selection, selectId) {
+  const form = $(`${kind}-form`);
+  const picker = form.elements.record;
+  const remove = form.querySelector('.remove');
+  function loadEditor(id) {
+    const record = state[kind].find(item => item.id === id);
+    options(picker, state[kind], id, 'Новая карточка');
+    for (const field of fields) form.elements[field].value = record?.[field] ?? '';
+    remove.disabled = !record;
+  }
+  function update(id) {
+    const changed = state[selection] !== id;
+    state[selection] = id;
+    refreshSelections();
+    refreshDraft();
+    if (kind === 'parents' && changed) refreshInk();
+  }
+  picker.addEventListener('change', () => loadEditor(picker.value));
+  $(selectId).addEventListener('change', event => {
+    update(event.target.value);
+    loadEditor(state[selection]);
+    persist('Выбор сохранён.');
+  });
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const values = fields.map(field => [field, form.elements[field].value.trim()]);
+    if (values.some(([, value]) => !value)) return status('Заполните все поля карточки.');
+    const current = state[kind].find(item => item.id === picker.value);
+    const record = current ?? { id: crypto.randomUUID() };
+    Object.assign(record, Object.fromEntries(values));
+    if (!current) state[kind].push(record);
+    update(record.id);
+    // Keep the new-card form ready for another family member.
+    loadEditor(current ? record.id : '');
+    persist('Карточка сохранена.');
+  });
+  remove.addEventListener('click', () => {
+    if (!picker.value) return;
+    const id = picker.value;
+    state[kind] = state[kind].filter(item => item.id !== id);
+    update(state[selection] === id ? (state[kind][0]?.id ?? '') : state[selection]);
+    loadEditor('');
+    persist('Карточка удалена.');
+  });
+  loadEditor(state[selection]);
+}
+
+const school = $('school-form');
+for (const field of ['name', 'director']) school.elements[field].value = state.school[field] ?? '';
+school.addEventListener('submit', event => {
+  event.preventDefault();
+  const name = school.elements.name.value.trim();
+  const director = school.elements.director.value.trim();
+  if (!name || !director) return status('Заполните реквизиты детского сада.');
+  state.school = { name, director };
+  refreshDraft();
+  if (hasProfiles()) $('profiles').open = false;
+  persist('Реквизиты детского сада сохранены.');
+});
+
+bindProfiles('children', ['name', 'group'], 'childId', 'child');
+bindProfiles('parents', ['name'], 'parentId', 'parent');
+refreshSelections();
+$('profiles').open = !hasProfiles();
+$('reason').value = defaultReason;
+$('start').value = $('end').value = localDate();
+request.addEventListener('submit', event => event.preventDefault());
+request.addEventListener('input', () => {
+  refreshDraft();
+  if (manuallyEdited) status('В тексте есть правки. Сверьте его с новыми параметрами или обновите из реквизитов и дат.');
+});
+draft.addEventListener('input', () => { manuallyEdited = true; });
+$('reset-draft').addEventListener('click', () => {
+  manuallyEdited = false;
+  refreshDraft();
+  status('Текст обновлён из реквизитов и дат.');
+});
+refreshDraft();
+
+function point(event) {
+  const bounds = canvas.getBoundingClientRect();
+  return [(event.clientX - bounds.left) * canvas.width / bounds.width,
+    (event.clientY - bounds.top) * canvas.height / bounds.height];
+}
+
+ink.strokeStyle = ink.fillStyle = '#152c50';
+ink.lineWidth = 6;
+ink.lineCap = 'round';
+ink.lineJoin = 'round';
+canvas.addEventListener('pointerdown', event => {
+  if (pointer !== null || event.button !== 0) return;
+  signatureVersion++;
+  pointer = event.pointerId;
+  canvas.setPointerCapture(pointer);
+  const [x, y] = point(event);
+  ink.beginPath();
+  ink.arc(x, y, ink.lineWidth / 2, 0, Math.PI * 2);
+  ink.fill();
+  ink.beginPath();
+  ink.moveTo(x, y);
+  hasInk = true;
+});
+canvas.addEventListener('pointermove', event => {
+  if (event.pointerId !== pointer) return;
+  const [x, y] = point(event);
+  ink.lineTo(x, y);
+  ink.stroke();
+  ink.beginPath();
+  ink.moveTo(x, y);
+});
+for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  canvas.addEventListener(name, event => {
+    if (event.pointerId === pointer) pointer = null;
+  });
+}
+$('clear').addEventListener('click', clearInk);
+$('save-ink').addEventListener('click', () => {
+  const parent = selected('parents');
+  if (!parent || !hasInk) return status('Выберите родителя и поставьте подпись.');
+  parent.signature = canvas.toDataURL('image/png');
+  persist('Подпись сохранена для выбранного родителя.');
+});
+$('forget-ink').addEventListener('click', () => {
+  const parent = selected('parents');
+  if (!parent) return status('Выберите родителя.');
+  delete parent.signature;
+  clearInk();
+  persist('Сохранённая подпись удалена.');
+});
+refreshInk();
+
+function pdfFile() {
+  if (!hasProfiles()) {
+    $('profiles').open = true;
+    throw new Error('Заполните реквизиты детского сада и выберите ребёнка и родителя.');
+  }
+  if (!manuallyEdited && localDate() !== lastDate) refreshDraft();
+  if (!manuallyEdited) requestDates();
+  if (!draft.value.trim()) throw new Error('Проверьте причину отсутствия и текст заявления.');
+  return new File([makePdf(draft.value, hasInk ? canvas : null)], `zayavlenie-${localDate()}.pdf`, { type: 'application/pdf' });
+}
+
+$('download').addEventListener('click', () => {
+  try {
+    const file = pdfFile();
+    const url = URL.createObjectURL(file);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = file.name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    status('PDF подготовлен.');
+  } catch (error) { status(error.message); }
+});
+$('share').addEventListener('click', async () => {
+  try {
+    const files = [pdfFile()];
+    if (!navigator.share || !navigator.canShare?.({ files })) {
+      status('Этот браузер не поддерживает передачу PDF через меню. Скачайте файл.');
+      return;
+    }
+    await navigator.share({ files });
+  } catch (error) {
+    if (error.name !== 'AbortError') status(error.message);
+  }
+});
+
+const donation = supportLink();
+if (donation) {
+  $('support').querySelector('a').href = donation;
+  $('support').hidden = false;
+}
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {
+    // Core features remain available without offline caching.
+  });
+}
