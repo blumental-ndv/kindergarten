@@ -174,9 +174,10 @@ try {
     const canvas = document.getElementById('signature');
     canvas.scrollIntoView({ block: 'center' });
     const bounds = canvas.getBoundingClientRect();
-    return { x: bounds.left + 20, y: bounds.top + 20 };
+    return { x: bounds.left + 20, y: bounds.top + 20, height: bounds.height };
   });
-  await command('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+  assert.ok(point.height >= 130, 'The signature field should be at least 130px tall at a 375px viewport.');
+  await command('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: point.x, y: point.y }] });
   await command('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: point.x + 45, y: point.y + 20 }] });
   await command('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   assert.equal(await evaluate(() => {
@@ -187,6 +188,12 @@ try {
   const pdf = await evaluate(async () => {
     let exported;
     const painted = [];
+    let drawnSignature;
+    const drawImage = CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage = function (source, x, y, width, height) {
+      if (source.id === 'signature') drawnSignature = { width, height, sourceWidth: source.width, sourceHeight: source.height };
+      return drawImage.call(this, source, x, y, width, height);
+    };
     const fillText = CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText = function (text, x, y) {
       painted.push({ text, align: this.textAlign, x, font: this.font });
@@ -197,13 +204,17 @@ try {
     const draft = document.getElementById('draft');
     draft.value += '\nСтрока для проверки переноса страницы.'.repeat(60);
     document.getElementById('share').click();
+    CanvasRenderingContext2D.prototype.drawImage = drawImage;
     const bytes = await exported.arrayBuffer();
     const source = new TextDecoder().decode(bytes);
-    return { signature: source.slice(0, 8), pages: Number(source.match(/\/Count (\d+)/)[1]), type: exported.type, painted };
+    return { signature: source.slice(0, 8), pages: Number(source.match(/\/Count (\d+)/)[1]), type: exported.type, painted, drawnSignature };
   });
   assert.equal(pdf.signature, '%PDF-1.4');
   assert.equal(pdf.type, 'application/pdf');
   assert.ok(pdf.pages > 1);
+  const { width, height, sourceWidth, sourceHeight } = pdf.drawnSignature;
+  assert.equal(sourceHeight, 400);
+  assert.ok(Math.abs(width / height - sourceWidth / sourceHeight) < 0.00001);
   const schoolLine = pdf.painted.find(line => line.text === 'В Учебный сад');
   assert.equal(schoolLine.align, 'right');
   assert.equal(schoolLine.x, 1118);
@@ -219,6 +230,16 @@ try {
   assert.ok(pdf.painted.some(line => line.text.startsWith('С момента получения настоящего заявления')));
   assert.ok(pdf.painted.every(line => !line.text.includes('**')));
 
+  await evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('kindergarten:v1'));
+    const legacy = document.createElement('canvas');
+    legacy.width = 900;
+    legacy.height = 270;
+    legacy.getContext('2d').fillRect(30, 30, 8, 8);
+    saved.parents[1].signature = legacy.toDataURL('image/png');
+    localStorage.setItem('kindergarten:v1', JSON.stringify(saved));
+  });
+
   offline = true;
   await command('Page.reload', { ignoreCache: false });
   await until(() => evaluate(() => document.getElementById('child')?.options.length === 3));
@@ -227,7 +248,7 @@ try {
     !document.getElementById('statement-workspace').hidden), true);
   await until(() => evaluate(() => {
     const canvas = document.getElementById('signature');
-    return canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some(value => value > 0);
+    return canvas.getContext('2d').getImageData(30, 95, 1, 1).data[3] === 255;
   }));
   assert.equal(await evaluate(() => {
     const form = document.getElementById('parents-form');
