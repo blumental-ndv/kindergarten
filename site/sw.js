@@ -1,10 +1,15 @@
 const prefix = 'kindergarten-static-';
-const cacheName = prefix + '4';
+const cacheName = prefix + '5';
 const shell = ['./', './index.html', './style.css', './app.mjs', './model.mjs', './pdf.mjs',
   './support.mjs', './names.mjs', './vendor/petrovich.mjs', './app.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(shell)));
+  event.waitUntil((async () => {
+    const cache = await caches.open(cacheName);
+    await cache.addAll(shell.map(path => new Request(path, { cache: 'reload' })));
+    // Switch the worker after the complete release is cached. Open forms stay in place.
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', event => {
