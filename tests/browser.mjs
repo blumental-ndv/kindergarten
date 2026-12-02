@@ -205,7 +205,26 @@ try {
     return document.getElementById('parent').selectedOptions[0].textContent;
   }), 'Петров Иван Андреевич');
   assert.match(await evaluate(() => document.getElementById('draft').value), /от Петрова И\. А\./);
-  console.log('First-run setup, mobile viewport, family records, date range, manual text, touch signature, PDF share payload and offline reload passed.');
+  const privacyCopy = await evaluate(() => document.querySelector('header p').textContent);
+  assert.match(privacyCopy, /Реквизиты и подписи хранятся на вашем устройстве, данные никуда не передаются/);
+  const canceled = await evaluate(() => {
+    window.confirm = () => false;
+    document.getElementById('reset-personal-data').click();
+    return JSON.parse(localStorage.getItem('kindergarten:v1')).parents.length;
+  });
+  assert.equal(canceled, 1);
+  await evaluate(() => {
+    window.confirm = () => true;
+    document.getElementById('reset-personal-data').click();
+  });
+  await until(() => evaluate(() => document.getElementById('setup')?.hidden === false));
+  const reset = await evaluate(() => ({
+    stored: JSON.parse(localStorage.getItem('kindergarten:v1')),
+    school: document.getElementById('setup').elements.schoolName.value,
+  }));
+  assert.deepEqual(reset.stored, { school: { name: 'Учебный сад' }, children: [], parents: [], childId: '', parentId: '' });
+  assert.equal(reset.school, 'Учебный сад');
+  console.log('First-run setup, mobile viewport, family records, date range, manual text, touch signature, PDF share payload and offline reload and personal data reset passed.');
 } catch (error) {
   if (browserLog) console.error(browserLog);
   throw error;

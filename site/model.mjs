@@ -31,7 +31,7 @@ const format = date => date.split('-').reverse().join('.');
 export function statement({ school, child, parent, dates, reason = defaultReason, now = new Date() }) {
   const absence = dates.length === 2 ? `с ${format(dates[0])} по ${format(dates[1])} включительно` : format(dates[0]);
   return [
-    `Заведующему\n${school.name}\n${school.directorCase ?? school.director}\nот ${parent.nameCase ?? parent.name}`,
+    `${school.name}\n\nЗаведующему\n${school.directorCase ?? school.director}\nот ${parent.nameCase ?? parent.name}`,
     'Заявление',
     `Прошу разрешить отсутствие моего ребёнка ${child.nameCase ?? child.name}, группа «${child.group}», ${absence} ${reason}.`,
     `Дата составления: ${format(localDate(now))}`,
