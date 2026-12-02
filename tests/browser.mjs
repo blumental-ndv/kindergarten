@@ -185,6 +185,38 @@ try {
     return (JSON.parse(localStorage.getItem('kindergarten:v1')).parents[1].signature || '').startsWith('data:image/png;');
   }), true);
 
+  offline = true;
+  const previousSignature = await evaluate(async () => {
+    const original = JSON.parse(localStorage.getItem('kindergarten:v1')).parents[1].signature;
+    const photo = document.createElement('canvas');
+    photo.width = 180;
+    photo.height = 80;
+    const paint = photo.getContext('2d');
+    paint.fillStyle = '#d02010';
+    paint.fillRect(85, 35, 10, 10);
+    const png = await new Promise(resolve => photo.toBlob(resolve, 'image/png'));
+    const files = new DataTransfer();
+    files.items.add(new File([png], 'test-signature.png', { type: 'image/png' }));
+    const input = document.getElementById('signature-photo');
+    input.files = files.files;
+    input.dispatchEvent(new Event('change'));
+    return original;
+  });
+  await until(() => evaluate(() => {
+    const signature = document.getElementById('signature');
+    const pixel = signature.getContext('2d').getImageData(450, 200, 1, 1).data;
+    return pixel[0] === 208 && pixel[1] === 32 && pixel[2] === 16 && pixel[3] === 255;
+  }));
+  const savedPhoto = await evaluate(() => {
+    const savedSignature = () => JSON.parse(localStorage.getItem('kindergarten:v1')).parents[1].signature;
+    const before = savedSignature();
+    document.getElementById('save-ink').click();
+    return { before, after: savedSignature(), status: document.getElementById('signature-photo-status').textContent };
+  });
+  assert.equal(savedPhoto.status, 'Фото добавлено в заявление.');
+  assert.equal(savedPhoto.before, previousSignature);
+  assert.notEqual(savedPhoto.after, previousSignature);
+
   const pdf = await evaluate(async () => {
     let exported;
     const painted = [];
@@ -240,7 +272,6 @@ try {
     localStorage.setItem('kindergarten:v1', JSON.stringify(saved));
   });
 
-  offline = true;
   await command('Page.reload', { ignoreCache: false });
   await until(() => evaluate(() => document.getElementById('child')?.options.length === 3));
   assert.equal(await evaluate(() => document.getElementById('parent').selectedOptions[0].textContent), 'Второго родителя');

@@ -14,6 +14,8 @@ const request = $('request');
 const draft = $('draft');
 const canvas = $('signature');
 const ink = canvas.getContext('2d');
+const photoInput = $('signature-photo');
+const photoStatus = $('signature-photo-status');
 let pointer = null;
 let hasInk = false;
 let signatureVersion = 0;
@@ -74,6 +76,15 @@ function clearInk() {
   pointer = null;
   ink.clearRect(0, 0, canvas.width, canvas.height);
   hasInk = false;
+  photoStatus.textContent = '';
+}
+
+function drawSignatureImage(image) {
+  const scale = Math.min(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight);
+  const width = image.naturalWidth * scale;
+  const height = image.naturalHeight * scale;
+  ink.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+  hasInk = true;
 }
 
 function refreshInk() {
@@ -84,11 +95,7 @@ function refreshInk() {
   const image = new Image();
   image.onload = () => {
     if (version !== signatureVersion) return;
-    const scale = Math.min(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight);
-    const width = image.naturalWidth * scale;
-    const height = image.naturalHeight * scale;
-    ink.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
-    hasInk = true;
+    drawSignatureImage(image);
   };
   image.src = saved;
 }
@@ -346,6 +353,28 @@ for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     if (event.pointerId === pointer) pointer = null;
   });
 }
+$('choose-signature-photo').addEventListener('click', () => photoInput.click());
+photoInput.addEventListener('change', async () => {
+  const [file] = photoInput.files;
+  photoInput.value = '';
+  if (!file) return;
+
+  const version = ++signatureVersion;
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    if (version !== signatureVersion) return;
+    clearInk();
+    drawSignatureImage(image);
+    photoStatus.textContent = 'Фото добавлено в заявление.';
+  } catch {
+    if (version === signatureVersion) photoStatus.textContent = 'Не удалось открыть фото. Попробуйте JPG или PNG.';
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+});
 $('clear').addEventListener('click', clearInk);
 $('save-ink').addEventListener('click', () => {
   const parent = selected('parents');
