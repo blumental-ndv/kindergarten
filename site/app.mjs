@@ -4,6 +4,8 @@ import { makePdf } from './pdf.mjs';
 import { supportLink } from './support.mjs';
 
 const $ = id => document.getElementById(id);
+const schoolNamePrefix = 'Детский сад №';
+const incompleteSchoolName = 'Укажите номер или полное название детского сада.';
 let storage;
 try { storage = window.localStorage; } catch { /* The current session can still work. */ }
 const state = readState(storage);
@@ -175,7 +177,7 @@ function bindProfiles(kind, fields, selection, selectId) {
 const school = $('school-form');
 const schoolDirectorCase = bindNameCase(school, 'director', 'directorCase', 'dative');
 function loadSchoolEditor() {
-  school.elements.name.value = state.school.name ?? '';
+  school.elements.name.value = state.school.name || schoolNamePrefix;
   schoolDirectorCase.load(state.school.director, state.school.directorCase);
 }
 loadSchoolEditor();
@@ -184,6 +186,10 @@ school.addEventListener('submit', event => {
   const name = school.elements.name.value.trim();
   const director = school.elements.director.value.trim();
   if (!name || !director) return status('Заполните реквизиты детского сада.');
+  if (name === schoolNamePrefix) {
+    school.elements.name.focus();
+    return status(incompleteSchoolName);
+  }
   state.school = { name, director, directorCase: schoolDirectorCase.value() };
   refreshDraft();
   if (hasProfiles()) $('profiles').open = false;
@@ -208,7 +214,7 @@ if (needsSetup) {
   setupChildCase.load(setupChild?.name, setupChild?.nameCase);
   setup.elements.group.value = setupChild?.group ?? '';
   setupParentCase.load(setupParent?.name, setupParent?.nameCase);
-  setup.elements.schoolName.value = state.school.name ?? '';
+  setup.elements.schoolName.value = state.school.name || schoolNamePrefix;
   setupDirectorCase.load(state.school.director, state.school.directorCase);
 } else {
   // Restore a usable default when no family member was selected at the last visit.
@@ -228,6 +234,11 @@ setup.addEventListener('submit', event => {
     return;
   }
   const [childName, group, parentName, schoolName, director] = values;
+  if (schoolName === schoolNamePrefix) {
+    $('setup-status').textContent = incompleteSchoolName;
+    setup.elements.schoolName.focus();
+    return;
+  }
   const child = setupChild ?? { id: crypto.randomUUID() };
   const parent = setupParent ?? { id: crypto.randomUUID() };
   Object.assign(child, { name: childName, group, nameCase: setupChildCase.value() });
