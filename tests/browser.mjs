@@ -98,10 +98,11 @@ try {
     const setup = document.getElementById('setup');
     const workspace = document.getElementById('statement-workspace');
     const initial = { setup: !setup.hidden, workspace: !workspace.hidden };
+    const schoolPrefill = setup.elements.schoolName.value;
     const fields = [...setup.querySelectorAll('input[required]')].map(input => input.name);
     const values = {
       childName: 'Петрова Мария Ивановна', group: 'Пример 1',
-      parentName: 'Петров Иван Андреевич', schoolName: 'Учебный сад',
+      parentName: 'Петров Иван Андреевич',
     };
     for (const [field, value] of Object.entries(values)) setup.elements[field].value = value;
     setup.requestSubmit();
@@ -112,15 +113,20 @@ try {
     setup.elements.director.value = 'Иванова Анна Сергеевна';
     setup.elements.director.dispatchEvent(new Event('input'));
     const proposal = setup.elements.directorCase.placeholder;
+    setup.requestSubmit();
+    const prefixRejected = !setup.hidden && document.activeElement === setup.elements.schoolName;
+    setup.elements.schoolName.value = 'Учебный сад';
     setup.elements.parentNameCase.value = 'Петрова И. А.';
     setup.requestSubmit();
-    return { initial, fields, directorRequired, whitespaceRejected, proposal,
+    return { initial, fields, directorRequired, whitespaceRejected, proposal, schoolPrefill, prefixRejected,
       finished: setup.hidden && !workspace.hidden, focus: document.activeElement.id,
       text: document.getElementById('draft').value };
   });
   assert.deepEqual(setupResult.initial, { setup: true, workspace: false });
   assert.deepEqual(setupResult.fields, ['childName', 'group', 'parentName', 'schoolName', 'director']);
   assert.equal(setupResult.directorRequired, true);
+  assert.equal(setupResult.schoolPrefill, 'Детский сад №');
+  assert.equal(setupResult.prefixRejected, true);
   assert.equal(setupResult.whitespaceRejected, true);
   assert.equal(setupResult.finished, true);
   assert.equal(setupResult.focus, 'request-heading');
