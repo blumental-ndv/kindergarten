@@ -1,0 +1,63 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { datesFor, localDate, readState, statement, storageKey } from '../site/model.mjs';
+import { encodePdf, wrappedLines } from '../site/pdf.mjs';
+import { supportLink } from '../site/support.mjs';
+
+test('quick dates follow the device day and cross year boundaries', () => {
+  const now = new Date(2030, 11, 31, 23, 55);
+  assert.equal(localDate(now), '2030-12-31');
+  assert.deepEqual(datesFor('tomorrow', '', '', now), ['2031-01-01']);
+});
+
+test('date and period validate both ends and collapse a same-day period', () => {
+  assert.deepEqual(datesFor('date', '2031-01-02', ''), ['2031-01-02']);
+  assert.deepEqual(datesFor('period', '2031-01-02', '2031-01-02'), ['2031-01-02']);
+  assert.throws(() => datesFor('period', '2031-01-03', '2031-01-02'));
+  assert.throws(() => datesFor('period', '2031-01-03', ''));
+});
+
+test('statement includes Cyrillic, inclusive period, default reason and issue date', () => {
+  const content = statement({
+    school: { name: 'Учебный сад', director: 'Тестовому заведующему' },
+    child: { name: 'Учебный ребёнок', group: 'Образец' },
+    parent: { name: 'Учебного родителя' },
+    dates: ['2031-01-02', '2031-01-03'],
+    now: new Date(2030, 11, 31),
+  });
+  assert.match(content, /Учебный сад/);
+  assert.match(content, /от Учебного родителя/);
+  assert.match(content, /с 02\.01\.2031 по 03\.01\.2031 включительно по семейным обстоятельствам/);
+  assert.match(content, /Дата составления: 31\.12\.2030/);
+});
+
+test('local state restores several family members and handles unreadable storage', () => {
+  const saved = { school: {}, children: [{ id: 'a' }, { id: 'b' }], parents: [{ id: 'c', signature: 'sample' }, { id: 'd' }] };
+  assert.deepEqual(readState({ getItem(key) { assert.equal(key, storageKey); return JSON.stringify(saved); } }), saved);
+  assert.deepEqual(readState({ getItem: () => 'broken' }).children, []);
+  assert.deepEqual(readState(undefined).parents, []);
+});
+
+test('line wrapping preserves paragraphs and breaks oversized words', () => {
+  assert.deepEqual(wrappedLines('один два\n\nдлинноеслово', line => line.length <= 6), ['один', 'два', '', 'длинно', 'еслово']);
+});
+
+test('PDF cross-references resolve to actual object byte offsets', async () => {
+  const image = { width: 1, height: 1, bytes: Uint8Array.of(255, 216, 255, 217) };
+  const pdf = encodePdf([image, image]);
+  const data = Buffer.from(await pdf.arrayBuffer()).toString('latin1');
+  const start = Number(data.match(/startxref\n(\d+)/)[1]);
+  const [, table] = data.slice(start).match(/^xref\n0 9\n([\s\S]+?)trailer/);
+  const rows = table.trimEnd().split('\n').slice(1);
+  assert.equal(rows.length, 8);
+  rows.forEach((row, i) => assert.equal(data.slice(Number(row.slice(0, 10)), Number(row.slice(0, 10)) + 7), `${i + 1} 0 obj`));
+  assert.equal(pdf.type, 'application/pdf');
+});
+
+test('support requires both closed issues, a switch and an HTTPS destination', () => {
+  const config = { enabled: true, issue1Closed: true, issue2Closed: true, url: 'https://example.invalid/sbp' };
+  assert.equal(supportLink(), '');
+  for (const key of ['enabled', 'issue1Closed', 'issue2Closed']) assert.equal(supportLink({ ...config, [key]: false }), '');
+  assert.equal(supportLink({ ...config, url: 'javascript:alert(1)' }), '');
+  assert.equal(supportLink(config), config.url);
+});

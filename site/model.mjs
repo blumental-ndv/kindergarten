@@ -1,0 +1,39 @@
+export const storageKey = 'kindergarten:v1';
+export const defaultReason = 'по семейным обстоятельствам';
+export const emptyState = () => ({ school: {}, children: [], parents: [], childId: '', parentId: '' });
+
+export function readState(storage) {
+  try {
+    const saved = JSON.parse(storage.getItem(storageKey));
+    if (saved && typeof saved.school === 'object' && saved.school &&
+        Array.isArray(saved.children) && Array.isArray(saved.parents)) return saved;
+  } catch {
+    // Invalid records and unavailable storage both allow a fresh session.
+  }
+  return emptyState();
+}
+
+export function localDate(now = new Date(), offset = 0) {
+  const date = new Date(now);
+  date.setDate(date.getDate() + offset);
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+    .map(part => String(part).padStart(2, '0')).join('-');
+}
+
+export function datesFor(mode, start, end, now = new Date()) {
+  if (mode === 'today' || mode === 'tomorrow') return [localDate(now, Number(mode === 'tomorrow'))];
+  if (!start || (mode === 'period' && (!end || end < start))) throw new Error('Проверьте даты отсутствия.');
+  return mode === 'period' && start !== end ? [start, end] : [start];
+}
+
+const format = date => date.split('-').reverse().join('.');
+
+export function statement({ school, child, parent, dates, reason = defaultReason, now = new Date() }) {
+  const absence = dates.length === 2 ? `с ${format(dates[0])} по ${format(dates[1])} включительно` : format(dates[0]);
+  return [
+    `Заведующему\n${school.name}\n${school.director}\nот ${parent.name}`,
+    'Заявление',
+    `Прошу разрешить отсутствие моего ребёнка ${child.name}, группа «${child.group}», ${absence} ${reason}.`,
+    `Дата составления: ${format(localDate(now))}`,
+  ].join('\n\n');
+}
