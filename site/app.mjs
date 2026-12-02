@@ -90,7 +90,7 @@ function refreshInk() {
   image.src = saved;
 }
 
-function bindNameCase(form, sourceField, caseField, grammaticalCase) {
+function bindNameCase(form, sourceField, caseField, grammaticalCase, preserveLegacy = true) {
   const source = form.elements[sourceField];
   const correction = form.elements[caseField];
   let legacyName;
@@ -113,7 +113,7 @@ function bindNameCase(form, sourceField, caseField, grammaticalCase) {
       source.value = name;
       previousName = name.trim();
       // Earlier versions stored the text that went directly into the statement.
-      legacyName = savedCase === undefined ? previousName : undefined;
+      legacyName = preserveLegacy && savedCase === undefined ? previousName : undefined;
       const proposed = suggestion();
       const previous = resolveSavedNameCase(name, savedCase, grammaticalCase, manual);
       correction.value = previous !== undefined && (manual || previous !== proposed) ? previous : '';
@@ -133,12 +133,14 @@ function bindProfiles(kind, fields, selection, selectId) {
   const form = $(`${kind}-form`);
   const picker = form.elements.record;
   const remove = form.querySelector('.remove');
-  const nameCase = bindNameCase(form, 'name', 'nameCase', 'genitive');
+  const isChild = kind === 'children';
+  const caseKey = isChild ? 'nameDative' : 'nameCase';
+  const nameCase = bindNameCase(form, 'name', 'nameCase', isChild ? 'dative' : 'genitive', !isChild);
   function loadEditor(id) {
     const record = state[kind].find(item => item.id === id);
     options(picker, state[kind], id, 'Новая карточка');
     for (const field of fields) form.elements[field].value = record?.[field] ?? '';
-    nameCase.load(record?.name, record?.nameCase, record?.nameCaseManual);
+    nameCase.load(record?.name, record?.[caseKey], record?.[caseKey + 'Manual']);
     remove.disabled = !record;
   }
   function update(id) {
@@ -160,7 +162,7 @@ function bindProfiles(kind, fields, selection, selectId) {
     if (values.some(([, value]) => !value)) return status('Заполните все поля карточки.');
     const current = state[kind].find(item => item.id === picker.value);
     const record = current ?? { id: crypto.randomUUID() };
-    Object.assign(record, Object.fromEntries(values), nameCase.fields());
+    Object.assign(record, Object.fromEntries(values), nameCase.fields(caseKey));
     if (!current) state[kind].push(record);
     update(record.id);
     // Keep the new-card form ready for another family member.
@@ -206,7 +208,7 @@ const loadChildEditor = bindProfiles('children', ['name', 'group'], 'childId', '
 const loadParentEditor = bindProfiles('parents', ['name'], 'parentId', 'parent');
 
 const setup = $('setup');
-const setupChildCase = bindNameCase(setup, 'childName', 'childNameCase', 'genitive');
+const setupChildCase = bindNameCase(setup, 'childName', 'childNameCase', 'dative', false);
 const setupParentCase = bindNameCase(setup, 'parentName', 'parentNameCase', 'genitive');
 const setupDirectorCase = bindNameCase(setup, 'director', 'directorCase', 'dative');
 const workspace = $('statement-workspace');
@@ -217,7 +219,7 @@ setup.hidden = !needsSetup;
 workspace.hidden = needsSetup;
 
 if (needsSetup) {
-  setupChildCase.load(setupChild?.name, setupChild?.nameCase, setupChild?.nameCaseManual);
+  setupChildCase.load(setupChild?.name, setupChild?.nameDative, setupChild?.nameDativeManual);
   setup.elements.group.value = setupChild?.group ?? '';
   setupParentCase.load(setupParent?.name, setupParent?.nameCase, setupParent?.nameCaseManual);
   setup.elements.schoolName.value = state.school.name || schoolNamePrefix;
@@ -248,7 +250,7 @@ setup.addEventListener('submit', event => {
   }
   const child = setupChild ?? { id: crypto.randomUUID() };
   const parent = setupParent ?? { id: crypto.randomUUID() };
-  Object.assign(child, { name: childName, group, ...setupChildCase.fields() });
+  Object.assign(child, { name: childName, group, ...setupChildCase.fields('nameDative') });
   Object.assign(parent, { name: parentName, ...setupParentCase.fields() });
   if (!setupChild) state.children.push(child);
   if (!setupParent) state.parents.push(parent);

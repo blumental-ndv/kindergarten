@@ -33,7 +33,7 @@
     </fieldset>
     <details class="case-options">
       <summary>Уточнить написание в заявлении</summary>
-      <label>ФИО ребёнка после «отсутствие моего ребёнка»<input name="childNameCase" maxlength="180"></label>
+      <label>ФИО ребёнка после «моему ребёнку»<input name="childNameCase" maxlength="180"></label>
       <label>ФИО родителя после «от»<input name="parentNameCase" maxlength="180"></label>
       <label>ФИО заведующего в заявлении<input name="directorCase" maxlength="180"></label>
       <label>Обращение к заведующему
@@ -96,7 +96,7 @@
           <label>Группа<input name="group" maxlength="100" required></label>
           <details class="case-options">
             <summary>Уточнить ФИО в заявлении</summary>
-            <label>ФИО после «отсутствие моего ребёнка»<input name="nameCase" maxlength="180"></label>
+            <label>ФИО после «моему ребёнку»<input name="nameCase" maxlength="180"></label>
           </details>
           <div class="actions"><button type="submit">Сохранить</button><button type="button" class="secondary remove">Удалить</button></div>
         </form>
@@ -119,7 +119,8 @@
     <section class="card">
       <h2>Текст заявления</h2>
       <label for="draft">Проверьте и при необходимости отредактируйте</label>
-      <textarea id="draft" rows="11" maxlength="12000" spellcheck="true"></textarea>
+      <p id="draft-format">Текст между двойными звёздочками выделяется жирным в PDF.</p>
+      <textarea id="draft" aria-describedby="draft-format" rows="11" maxlength="12000" spellcheck="true"></textarea>
       <button id="reset-draft" class="secondary" type="button">Обновить из реквизитов и дат</button>
     </section>
     <section class="card">
