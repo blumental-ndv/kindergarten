@@ -1,4 +1,4 @@
-import { resolveSavedNameCase } from './names.mjs';
+import { directorGender, resolveSavedNameCase } from './names.mjs';
 
 export const storageKey = 'kindergarten:v1';
 export const defaultReason = 'по семейным обстоятельствам';
@@ -30,13 +30,20 @@ export function datesFor(mode, start, end, now = new Date()) {
 
 const format = date => date.split('-').reverse().join('.');
 
+function schoolAddress(name) {
+  if (/^в\s/iu.test(name)) return name;
+  return 'В ' + name.replace(/^детский сад(?=\s|$)/iu, 'детский сад');
+}
+
 export function statement({ school, child, parent, dates, reason = defaultReason, now = new Date() }) {
   const absence = dates.length === 2 ? `с ${format(dates[0])} по ${format(dates[1])} включительно` : format(dates[0]);
+  const gender = school.directorGender || directorGender(school.director);
+  const salutation = gender === 'female' ? 'Заведующей' : 'Заведующему';
   const directorName = resolveSavedNameCase(school.director, school.directorCase, 'dative', school.directorCaseManual) ?? school.director;
   const parentName = resolveSavedNameCase(parent.name, parent.nameCase, 'genitive', parent.nameCaseManual) ?? parent.name;
   const childName = resolveSavedNameCase(child.name, child.nameCase, 'genitive', child.nameCaseManual) ?? child.name;
   return [
-    `${school.name}\n\nЗаведующему\n${directorName}\nот ${parentName}`,
+    `${schoolAddress(school.name)}\n${salutation}\n${directorName}\nот ${parentName}`,
     'Заявление',
     `Прошу разрешить отсутствие моего ребёнка ${childName}, группа «${child.group}», ${absence} ${reason}.`,
     `Дата составления: ${format(localDate(now))}`,

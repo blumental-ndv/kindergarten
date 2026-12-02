@@ -1,5 +1,21 @@
 import petrovich from './vendor/petrovich.mjs';
 
+function surnameGender(last) {
+  if (/(?:ова|ева|ёва|ина|ына|ская|цкая)$/iu.test(last)) return 'female';
+  if (/(?:ов|ев|ёв|ин|ын|ский|цкий)$/iu.test(last)) return 'male';
+  return 'androgynous';
+}
+
+export function directorGender(name) {
+  const [last, , middle] = name.trim().split(/\s+/);
+  const detected = middle ? petrovich.detect_gender(middle) : 'androgynous';
+  if (detected !== 'androgynous') return detected;
+  // Older cards can contain the dative form in the name field.
+  if (/(?:ов|ев|ёв|ин|ын|ск|цк)ой$/iu.test(last)) return 'female';
+  if (/(?:ов|ев|ёв|ин|ын)у$/iu.test(last) || /(?:ск|цк)ому$/iu.test(last)) return 'male';
+  return surnameGender(last);
+}
+
 function inflectInitials(name, grammaticalCase) {
   const match = name.match(/^(\p{Script=Cyrillic}+(?:-\p{Script=Cyrillic}+)*)\s+((?:\p{Script=Cyrillic}\.\s*){1,2})$/u);
   if (!match) return undefined;
@@ -14,8 +30,9 @@ function inflectInitials(name, grammaticalCase) {
     return declined.slice(0, offset) + part[offset] + declined.slice(offset + 1);
   }).join('-');
   if (male === female) return `${male} ${initials}`;
-  if (/(?:ова|ева|ёва|ина|ына|ская|цкая)$/iu.test(last)) return `${female} ${initials}`;
-  if (/(?:ов|ев|ёв|ин|ын|ский|цкий)$/iu.test(last)) return `${male} ${initials}`;
+  const gender = surnameGender(last);
+  if (gender === 'female') return `${female} ${initials}`;
+  if (gender === 'male') return `${male} ${initials}`;
   return name;
 }
 

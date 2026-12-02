@@ -183,6 +183,7 @@ const school = $('school-form');
 const schoolDirectorCase = bindNameCase(school, 'director', 'directorCase', 'dative');
 function loadSchoolEditor() {
   school.elements.name.value = state.school.name || schoolNamePrefix;
+  school.elements.directorGender.value = state.school.directorGender ?? '';
   schoolDirectorCase.load(state.school.director, state.school.directorCase, state.school.directorCaseManual);
 }
 loadSchoolEditor();
@@ -195,7 +196,7 @@ school.addEventListener('submit', event => {
     school.elements.name.focus();
     return status(incompleteSchoolName);
   }
-  state.school = { name, director, ...schoolDirectorCase.fields('directorCase') };
+  state.school = { name, director, directorGender: school.elements.directorGender.value, ...schoolDirectorCase.fields('directorCase') };
   refreshDraft();
   if (hasProfiles()) $('profiles').open = false;
   persist('Реквизиты детского сада сохранены.');
@@ -220,6 +221,7 @@ if (needsSetup) {
   setup.elements.group.value = setupChild?.group ?? '';
   setupParentCase.load(setupParent?.name, setupParent?.nameCase, setupParent?.nameCaseManual);
   setup.elements.schoolName.value = state.school.name || schoolNamePrefix;
+  setup.elements.directorGender.value = state.school.directorGender ?? '';
   setupDirectorCase.load(state.school.director, state.school.directorCase, state.school.directorCaseManual);
 } else {
   // Restore a usable default when no family member was selected at the last visit.
@@ -252,7 +254,7 @@ setup.addEventListener('submit', event => {
   if (!setupParent) state.parents.push(parent);
   state.childId = child.id;
   state.parentId = parent.id;
-  state.school = { name: schoolName, director, ...setupDirectorCase.fields('directorCase') };
+  state.school = { name: schoolName, director, directorGender: setup.elements.directorGender.value, ...setupDirectorCase.fields('directorCase') };
 
   loadSchoolEditor();
   loadChildEditor(child.id);
