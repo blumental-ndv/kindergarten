@@ -84,7 +84,10 @@ function refreshInk() {
   const image = new Image();
   image.onload = () => {
     if (version !== signatureVersion) return;
-    ink.drawImage(image, 0, 0);
+    const scale = Math.min(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight);
+    const width = image.naturalWidth * scale;
+    const height = image.naturalHeight * scale;
+    ink.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
     hasInk = true;
   };
   image.src = saved;

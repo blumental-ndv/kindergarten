@@ -141,14 +141,16 @@ export function makePdf(text, signature) {
     }
     y += lineHeight;
   }
-  if (y + 140 > height - margin) {
+  const signatureWidth = 400;
+  const signatureHeight = signature ? signatureWidth * signature.height / signature.width : 120;
+  if (y + signatureHeight + 20 > height - margin) {
     savePage();
     startPage();
   }
   ctx.textAlign = 'left';
   ctx.font = '32px Georgia, serif';
   ctx.fillText('Подпись:', margin, y + 72);
-  if (signature) ctx.drawImage(signature, margin + 170, y + 5, 400, 120);
+  if (signature) ctx.drawImage(signature, margin + 170, y + 5, signatureWidth, signatureHeight);
   else ctx.fillRect(margin + 170, y + 76, 230, 2);
   savePage();
   return encodePdf(images);
