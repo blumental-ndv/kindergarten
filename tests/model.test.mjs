@@ -26,7 +26,7 @@ test('statement includes Cyrillic, inclusive period, default reason and issue da
     dates: ['2031-01-02', '2031-01-03'],
     now: new Date(2030, 11, 31),
   });
-  assert.match(content, /^Учебный сад\n\nЗаведующему\nТестовому заведующему/);
+  assert.match(content, /^В Учебный сад\nЗаведующему\nТестовому заведующему/);
   assert.match(content, /от Учебного родителя/);
   assert.match(content, /с 02\.01\.2031 по 03\.01\.2031 включительно по семейным обстоятельствам/);
   assert.match(content, /Дата составления: 31\.12\.2030/);
@@ -92,9 +92,25 @@ test('statement refreshes previously automatic initials but retains explicit and
     parent: { name: 'Учебного родителя' },
     dates: ['2031-01-02'],
   };
-  assert.ok(statement(input).includes('Заведующему\nИвановой А. С.'));
+  assert.ok(statement(input).includes('Заведующей\nИвановой А. С.'));
   input.school.directorCaseManual = true;
-  assert.ok(statement(input).includes('Заведующему\nИванова А. С.'));
+  assert.ok(statement(input).includes('Заведующей\nИванова А. С.'));
   delete input.school.directorCase;
-  assert.ok(statement(input).includes('Заведующему\nИванова А. С.'));
+  assert.ok(statement(input).includes('Заведующей\nИванова А. С.'));
+});
+
+test('statement starts with a school address and selects or honors the salutation', () => {
+  const request = {
+    school: { name: 'Детский сад № 42', director: 'Иванова А. С.', directorCase: 'Ивановой А. С.' },
+    child: { name: 'Учебный ребёнок', group: 'Образец' },
+    parent: { name: 'Учебного родителя' },
+    dates: ['2031-01-02'],
+  };
+  assert.match(statement(request), /^В детский сад № 42\nЗаведующей\nИвановой А\. С\./);
+  request.school.name = 'В детский сад № 42';
+  request.school.directorGender = 'male';
+  assert.match(statement(request), /^В детский сад № 42\nЗаведующему\n/);
+  request.school.directorGender = '';
+  request.school.director = 'Петров И. А.';
+  assert.match(statement(request), /^В детский сад № 42\nЗаведующему\n/);
 });

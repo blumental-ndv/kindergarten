@@ -72,7 +72,14 @@ export function makePdf(text, signature) {
   page.height = height;
   const ctx = page.getContext('2d', { alpha: false });
   ctx.font = '32px Georgia, serif';
-  const lines = wrappedLines(text, line => ctx.measureText(line).width <= width - 2 * margin);
+  const paragraphs = text.split('\n');
+  const titleIndex = paragraphs.findIndex(line => line.trim() === 'Заявление');
+  const lines = paragraphs.flatMap((paragraph, index) => {
+    const align = index === titleIndex ? 'center' : index < titleIndex ? 'right' : 'left';
+    return wrappedLines(paragraph, line => ctx.measureText(line).width <= width - 2 * margin)
+      .map(line => ({ line, align }));
+  });
+  const horizontal = { left: margin, center: width / 2, right: width - margin };
   const images = [];
   let y;
   function startPage() {
@@ -86,13 +93,13 @@ export function makePdf(text, signature) {
     images.push({ width, height, bytes: Uint8Array.from(atob(encoded), character => character.charCodeAt(0)) });
   }
   startPage();
-  for (const line of lines) {
+  for (const { line, align } of lines) {
     if (y > height - margin) {
       savePage();
       startPage();
     }
-    ctx.textAlign = line === 'Заявление' ? 'center' : 'left';
-    ctx.fillText(line, ctx.textAlign === 'center' ? width / 2 : margin, y);
+    ctx.textAlign = align;
+    ctx.fillText(line, horizontal[align], y);
     y += lineHeight;
   }
   if (y + 140 > height - margin) {

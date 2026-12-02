@@ -35,7 +35,14 @@
       <summary>Уточнить написание в заявлении</summary>
       <label>ФИО ребёнка после «отсутствие моего ребёнка»<input name="childNameCase" maxlength="180"></label>
       <label>ФИО родителя после «от»<input name="parentNameCase" maxlength="180"></label>
-      <label>ФИО заведующего после «Заведующему»<input name="directorCase" maxlength="180"></label>
+      <label>ФИО заведующего в заявлении<input name="directorCase" maxlength="180"></label>
+      <label>Обращение к заведующему
+        <select name="directorGender">
+          <option value="">Автоматически</option>
+          <option value="male">Заведующему</option>
+          <option value="female">Заведующей</option>
+        </select>
+      </label>
     </details>
     <button type="submit">Сохранить и перейти к заявлению</button>
     <p id="setup-status" role="status"></p>
@@ -70,7 +77,14 @@
         <label>ФИО заведующего<input name="director" maxlength="150" required></label>
         <details class="case-options">
           <summary>Уточнить ФИО в заявлении</summary>
-          <label>ФИО после «Заведующему»<input name="directorCase" maxlength="180"></label>
+          <label>ФИО заведующего в заявлении<input name="directorCase" maxlength="180"></label>
+          <label>Обращение к заведующему
+            <select name="directorGender">
+              <option value="">Автоматически</option>
+              <option value="male">Заведующему</option>
+              <option value="female">Заведующей</option>
+            </select>
+          </label>
         </details>
         <button type="submit">Сохранить детский сад</button>
       </form>
