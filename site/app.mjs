@@ -1,5 +1,5 @@
 import { datesFor, defaultReason, emptyState, localDate, readState, statement, storageKey } from './model.mjs';
-import { inflectName } from './names.mjs';
+import { inflectName, resolveSavedNameCase } from './names.mjs';
 import { makePdf } from './pdf.mjs';
 import { supportLink } from './support.mjs';
 
@@ -109,17 +109,22 @@ function bindNameCase(form, sourceField, caseField, grammaticalCase) {
   });
 
   return {
-    load(name = '', savedCase) {
+    load(name = '', savedCase, manual) {
       source.value = name;
       previousName = name.trim();
       // Earlier versions stored the text that went directly into the statement.
       legacyName = savedCase === undefined ? previousName : undefined;
       const proposed = suggestion();
-      correction.value = savedCase !== undefined && savedCase !== proposed ? savedCase : '';
+      const previous = resolveSavedNameCase(name, savedCase, grammaticalCase, manual);
+      correction.value = previous !== undefined && (manual || previous !== proposed) ? previous : '';
       correction.placeholder = proposed;
     },
-    value() {
-      return correction.value.trim() || suggestion();
+    fields(key = 'nameCase') {
+      const explicit = correction.value.trim();
+      return {
+        [key]: explicit || suggestion(),
+        [key + 'Manual']: Boolean(explicit) || source.value.trim() === legacyName,
+      };
     },
   };
 }
@@ -133,7 +138,7 @@ function bindProfiles(kind, fields, selection, selectId) {
     const record = state[kind].find(item => item.id === id);
     options(picker, state[kind], id, 'Новая карточка');
     for (const field of fields) form.elements[field].value = record?.[field] ?? '';
-    nameCase.load(record?.name, record?.nameCase);
+    nameCase.load(record?.name, record?.nameCase, record?.nameCaseManual);
     remove.disabled = !record;
   }
   function update(id) {
@@ -155,7 +160,7 @@ function bindProfiles(kind, fields, selection, selectId) {
     if (values.some(([, value]) => !value)) return status('Заполните все поля карточки.');
     const current = state[kind].find(item => item.id === picker.value);
     const record = current ?? { id: crypto.randomUUID() };
-    Object.assign(record, Object.fromEntries(values), { nameCase: nameCase.value() });
+    Object.assign(record, Object.fromEntries(values), nameCase.fields());
     if (!current) state[kind].push(record);
     update(record.id);
     // Keep the new-card form ready for another family member.
@@ -178,7 +183,7 @@ const school = $('school-form');
 const schoolDirectorCase = bindNameCase(school, 'director', 'directorCase', 'dative');
 function loadSchoolEditor() {
   school.elements.name.value = state.school.name || schoolNamePrefix;
-  schoolDirectorCase.load(state.school.director, state.school.directorCase);
+  schoolDirectorCase.load(state.school.director, state.school.directorCase, state.school.directorCaseManual);
 }
 loadSchoolEditor();
 school.addEventListener('submit', event => {
@@ -190,7 +195,7 @@ school.addEventListener('submit', event => {
     school.elements.name.focus();
     return status(incompleteSchoolName);
   }
-  state.school = { name, director, directorCase: schoolDirectorCase.value() };
+  state.school = { name, director, ...schoolDirectorCase.fields('directorCase') };
   refreshDraft();
   if (hasProfiles()) $('profiles').open = false;
   persist('Реквизиты детского сада сохранены.');
@@ -211,11 +216,11 @@ setup.hidden = !needsSetup;
 workspace.hidden = needsSetup;
 
 if (needsSetup) {
-  setupChildCase.load(setupChild?.name, setupChild?.nameCase);
+  setupChildCase.load(setupChild?.name, setupChild?.nameCase, setupChild?.nameCaseManual);
   setup.elements.group.value = setupChild?.group ?? '';
-  setupParentCase.load(setupParent?.name, setupParent?.nameCase);
+  setupParentCase.load(setupParent?.name, setupParent?.nameCase, setupParent?.nameCaseManual);
   setup.elements.schoolName.value = state.school.name || schoolNamePrefix;
-  setupDirectorCase.load(state.school.director, state.school.directorCase);
+  setupDirectorCase.load(state.school.director, state.school.directorCase, state.school.directorCaseManual);
 } else {
   // Restore a usable default when no family member was selected at the last visit.
   state.childId = setupChild.id;
@@ -241,13 +246,13 @@ setup.addEventListener('submit', event => {
   }
   const child = setupChild ?? { id: crypto.randomUUID() };
   const parent = setupParent ?? { id: crypto.randomUUID() };
-  Object.assign(child, { name: childName, group, nameCase: setupChildCase.value() });
-  Object.assign(parent, { name: parentName, nameCase: setupParentCase.value() });
+  Object.assign(child, { name: childName, group, ...setupChildCase.fields() });
+  Object.assign(parent, { name: parentName, ...setupParentCase.fields() });
   if (!setupChild) state.children.push(child);
   if (!setupParent) state.parents.push(parent);
   state.childId = child.id;
   state.parentId = parent.id;
-  state.school = { name: schoolName, director, directorCase: setupDirectorCase.value() };
+  state.school = { name: schoolName, director, ...setupDirectorCase.fields('directorCase') };
 
   loadSchoolEditor();
   loadChildEditor(child.id);
