@@ -1,4 +1,4 @@
-import { directorGender, resolveSavedNameCase } from './names.mjs';
+import { detectNameGender, inflectName, resolveSavedNameCase } from './names.mjs';
 
 export const storageKey = 'kindergarten:v1';
 export const defaultReason = 'по семейным обстоятельствам';
@@ -37,15 +37,18 @@ function schoolAddress(name) {
 
 export function statement({ school, child, parent, dates, reason = defaultReason, now = new Date() }) {
   const absence = dates.length === 2 ? `с ${format(dates[0])} по ${format(dates[1])} включительно` : format(dates[0]);
-  const gender = school.directorGender || directorGender(school.director);
+  const gender = school.directorGender || detectNameGender(school.director);
   const salutation = gender === 'female' ? 'Заведующей' : 'Заведующему';
   const directorName = resolveSavedNameCase(school.director, school.directorCase, 'dative', school.directorCaseManual) ?? school.director;
   const parentName = resolveSavedNameCase(parent.name, parent.nameCase, 'genitive', parent.nameCaseManual) ?? parent.name;
-  const childName = resolveSavedNameCase(child.name, child.nameCase, 'genitive', child.nameCaseManual) ?? child.name;
+  const childName = resolveSavedNameCase(child.name, child.nameDative, 'dative', child.nameDativeManual)
+    ?? inflectName(child.name, 'dative');
+  const ward = detectNameGender(child.name) === 'female' ? 'воспитаннице' : 'воспитаннику';
   return [
     `${schoolAddress(school.name)}\n${salutation}\n${directorName}\nот ${parentName}`,
     'Заявление',
-    `Прошу разрешить отсутствие моего ребёнка ${childName}, группа «${child.group}», ${absence} ${reason}.`,
+    `Прошу разрешить моему ребёнку: **${childName}** ${ward} группы: **«${child.group}»** отсутствовать в детском саду **${absence}** ${reason}.`,
+    'С момента получения настоящего заявления детским садом принимаю полную ответственность за обеспечение охраны жизни и здоровья моего ребёнка.',
     `Дата составления: ${format(localDate(now))}`,
   ].join('\n\n');
 }

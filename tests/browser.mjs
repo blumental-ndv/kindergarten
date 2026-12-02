@@ -133,7 +133,7 @@ try {
   assert.equal(setupResult.proposal, 'Ивановой А. С.');
   assert.match(setupResult.text, /Ивановой А\. С\./);
   assert.match(setupResult.text, /от Петрова И\. А\./);
-  assert.match(setupResult.text, /Петровой Марии Ивановны/);
+  assert.match(setupResult.text, /Петровой Марии Ивановне/);
 
   const summary = await evaluate(() => {
     const form = (id, fields) => {
@@ -189,7 +189,7 @@ try {
     const painted = [];
     const fillText = CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText = function (text, x, y) {
-      painted.push({ text, align: this.textAlign, x });
+      painted.push({ text, align: this.textAlign, x, font: this.font });
       return fillText.call(this, text, x, y);
     };
     Object.defineProperty(navigator, 'canShare', { value: ({ files }) => files.length === 1 });
@@ -204,10 +204,20 @@ try {
   assert.equal(pdf.signature, '%PDF-1.4');
   assert.equal(pdf.type, 'application/pdf');
   assert.ok(pdf.pages > 1);
-  assert.deepEqual(pdf.painted.find(line => line.text === 'В Учебный сад'), { text: 'В Учебный сад', align: 'right', x: 1118 });
+  const schoolLine = pdf.painted.find(line => line.text === 'В Учебный сад');
+  assert.equal(schoolLine.align, 'right');
+  assert.equal(schoolLine.x, 1118);
   assert.equal(pdf.painted.find(line => line.text === 'Заведующей').align, 'right');
-  assert.deepEqual(pdf.painted.find(line => line.text === 'Заявление'), { text: 'Заявление', align: 'center', x: 620 });
+  const titleLine = pdf.painted.find(line => line.text === 'Заявление');
+  assert.equal(titleLine.align, 'center');
+  assert.equal(titleLine.x, 620);
   assert.equal(pdf.painted.find(line => line.text.startsWith('Прошу разрешить')).align, 'left');
+  const bold = pdf.painted.filter(line => line.font.startsWith('bold ')).map(line => line.text).join(' ');
+  assert.match(bold, /Второй ребёнок/);
+  assert.match(bold, /«Пример 2»/);
+  assert.match(bold, /с 14\.07\.2030 по 15\.07\.2030 включительно/);
+  assert.ok(pdf.painted.some(line => line.text.startsWith('С момента получения настоящего заявления')));
+  assert.ok(pdf.painted.every(line => !line.text.includes('**')));
 
   offline = true;
   await command('Page.reload', { ignoreCache: false });

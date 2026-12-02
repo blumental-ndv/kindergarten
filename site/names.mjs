@@ -6,7 +6,7 @@ function surnameGender(last) {
   return 'androgynous';
 }
 
-export function directorGender(name) {
+export function detectNameGender(name) {
   const [last, , middle] = name.trim().split(/\s+/);
   const detected = middle ? petrovich.detect_gender(middle) : 'androgynous';
   if (detected !== 'androgynous') return detected;
