@@ -58,3 +58,12 @@ export function inflectName(name, grammaticalCase) {
   const inflected = petrovich({ last, first, middle, gender }, grammaticalCase);
   return [inflected.last, inflected.first, inflected.middle].filter(Boolean).join(' ');
 }
+
+export function signatureName(name) {
+  const [last, ...parts] = name.trim().split(/\s+/);
+  const given = parts.join(' ');
+  const initials = /^(?:\p{L}\.\s*){1,2}$/u.test(given)
+    ? given.match(/\p{L}/gu)
+    : parts.slice(0, 2).map(part => part.match(/\p{L}/u)?.[0]).filter(Boolean);
+  return [last, ...initials.map(letter => `${letter.toLocaleUpperCase('ru')}.`)].join(' ');
+}

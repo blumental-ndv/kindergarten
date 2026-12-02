@@ -145,7 +145,7 @@ try {
       element.requestSubmit();
     };
     form('children-form', { name: 'Второй ребёнок', group: 'Пример 2' });
-    form('parents-form', { name: 'Второго родителя' });
+    form('parents-form', { name: 'Орлов Алексей Олегович' });
     document.querySelector('[value=period]').click();
     const start = document.getElementById('start');
     const end = document.getElementById('end');
@@ -246,6 +246,10 @@ try {
   assert.ok(pdf.pages > 1);
   const { width, height, sourceWidth, sourceHeight } = pdf.drawnSignature;
   assert.equal(sourceHeight, 400);
+  const captionIndex = pdf.painted.findIndex(line => line.text === 'Подпись:');
+  const signerLine = pdf.painted[captionIndex + 1];
+  assert.equal(signerLine.text, 'Орлов А. О.');
+  assert.ok(signerLine.x > pdf.painted[captionIndex].x + width);
   assert.ok(Math.abs(width / height - sourceWidth / sourceHeight) < 0.00001);
   const schoolLine = pdf.painted.find(line => line.text === 'В Учебный сад');
   assert.equal(schoolLine.align, 'right');
@@ -274,7 +278,7 @@ try {
 
   await command('Page.reload', { ignoreCache: false });
   await until(() => evaluate(() => document.getElementById('child')?.options.length === 3));
-  assert.equal(await evaluate(() => document.getElementById('parent').selectedOptions[0].textContent), 'Второго родителя');
+  assert.equal(await evaluate(() => document.getElementById('parent').selectedOptions[0].textContent), 'Орлов Алексей Олегович');
   assert.equal(await evaluate(() => document.getElementById('setup').hidden &&
     !document.getElementById('statement-workspace').hidden), true);
   await until(() => evaluate(() => {

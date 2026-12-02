@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { datesFor, localDate, readState, statement, storageKey } from '../site/model.mjs';
-import { inflectName } from '../site/names.mjs';
+import { inflectName, signatureName } from '../site/names.mjs';
 import { encodePdf, wrappedLines } from '../site/pdf.mjs';
 import { supportLink } from '../site/support.mjs';
 
@@ -114,4 +114,11 @@ test('statement starts with a school address and selects or honors the salutatio
   request.school.directorGender = '';
   request.school.director = 'Петров И. А.';
   assert.match(statement(request), /^В детский сад № 42\nЗаведующему\n/);
+});
+
+test('signature name keeps the surname and abbreviates given names', () => {
+  assert.equal(signatureName('Орлов Алексей Олегович'), 'Орлов А. О.');
+  assert.equal(signatureName('  Орлова А.О.  '), 'Орлова А. О.');
+  assert.equal(signatureName('Орлова Анна'), 'Орлова А.');
+  assert.equal(signatureName('Орлов'), 'Орлов');
 });
