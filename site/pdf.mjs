@@ -90,7 +90,7 @@ function formattedLines(paragraph, ctx, maxWidth) {
   });
 }
 
-export function makePdf(text, signature) {
+export function makePdf(text, signature, printedName = '') {
   const width = 1240;
   const height = 1754;
   const margin = 122;
@@ -141,17 +141,27 @@ export function makePdf(text, signature) {
     }
     y += lineHeight;
   }
-  const signatureWidth = 400;
-  const signatureHeight = signature ? signatureWidth * signature.height / signature.width : 120;
-  if (y + signatureHeight + 20 > height - margin) {
+  const signatureX = margin + 170;
+  const signatureWidth = signature ? 400 : 230;
+  const signatureHeight = signature ? signatureWidth * signature.height / signature.width : 0;
+  const baseline = signature ? Math.round(signatureHeight / 2 + 14) : 72;
+  const printedNameX = signatureX + signatureWidth + 24;
+  ctx.font = '32px Georgia, serif';
+  const printedLines = printedName
+    ? wrappedLines(printedName, line => ctx.measureText(line).width <= width - margin - printedNameX)
+    : [];
+  const blockHeight = Math.max(140, signatureHeight + 20, baseline + printedLines.length * lineHeight);
+  if (y + blockHeight > height - margin) {
     savePage();
     startPage();
   }
   ctx.textAlign = 'left';
-  ctx.font = '32px Georgia, serif';
-  ctx.fillText('Подпись:', margin, y + 72);
-  if (signature) ctx.drawImage(signature, margin + 170, y + 5, signatureWidth, signatureHeight);
-  else ctx.fillRect(margin + 170, y + 76, 230, 2);
+  ctx.fillText('Подпись:', margin, y + baseline);
+  if (signature) ctx.drawImage(signature, signatureX, y + 5, signatureWidth, signatureHeight);
+  else ctx.fillRect(signatureX, y + baseline + 4, signatureWidth, 2);
+  for (const [index, line] of printedLines.entries()) {
+    ctx.fillText(line, printedNameX, y + baseline + index * lineHeight);
+  }
   savePage();
   return encodePdf(images);
 }
