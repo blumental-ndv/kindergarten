@@ -5,7 +5,14 @@ function inflectInitials(name, grammaticalCase) {
   if (!match) return undefined;
   const [, last, initials] = match;
   const male = petrovich.male.last[grammaticalCase](last);
-  const female = petrovich.female.last[grammaticalCase](last);
+  const declineFemale = petrovich.female.last[grammaticalCase];
+  // Petrovich recognizes -ева. Use that rule for -ёва while retaining the spelling.
+  const female = last.split('-').map(part => {
+    if (!/ёва$/iu.test(part)) return declineFemale(part);
+    const offset = part.length - 3;
+    const declined = declineFemale(part.slice(0, offset) + 'ева');
+    return declined.slice(0, offset) + part[offset] + declined.slice(offset + 1);
+  }).join('-');
   if (male === female) return `${male} ${initials}`;
   if (/(?:ова|ева|ёва|ина|ына|ская|цкая)$/iu.test(last)) return `${female} ${initials}`;
   if (/(?:ов|ев|ёв|ин|ын|ский|цкий)$/iu.test(last)) return `${male} ${initials}`;

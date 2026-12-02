@@ -69,6 +69,7 @@ test('Petrovich handles full names and recognizes typical surnames with initials
   assert.equal(inflectName('Петрова Мария Ивановна', 'genitive'), 'Петровой Марии Ивановны');
   assert.equal(inflectName('Иванова А. С.', 'dative'), 'Ивановой А. С.');
   assert.equal(inflectName('Петров И. А.', 'dative'), 'Петрову И. А.');
+  assert.equal(inflectName('Ковалёва А. С.', 'dative'), 'Ковалёвой А. С.');
   assert.equal(inflectName('Ким А. С.', 'dative'), 'Ким А. С.');
 });
 
