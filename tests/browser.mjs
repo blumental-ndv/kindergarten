@@ -90,16 +90,46 @@ try {
   await command('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 2, mobile: true });
   await command('Page.navigate', { url: origin });
   await until(() => evaluate(() => location.pathname === '/kindergarten/' && Boolean(navigator.serviceWorker.controller)));
+  const setupResult = await evaluate(() => {
+    const setup = document.getElementById('setup');
+    const workspace = document.getElementById('statement-workspace');
+    const initial = { setup: !setup.hidden, workspace: !workspace.hidden };
+    const fields = [...setup.querySelectorAll('input[required]')].map(input => input.name);
+    const values = {
+      childName: 'Первый ребёнок', group: 'Пример 1',
+      parentName: 'Первого родителя', schoolName: 'Учебный сад',
+    };
+    for (const [field, value] of Object.entries(values)) setup.elements[field].value = value;
+    setup.requestSubmit();
+    const directorRequired = setup.elements.director.validity.valueMissing && !setup.hidden;
+    setup.elements.director.value = '   ';
+    setup.requestSubmit();
+    const whitespaceRejected = !setup.hidden && !localStorage.getItem('kindergarten:v1');
+    setup.elements.director.value = 'Тестовому заведующему';
+    setup.requestSubmit();
+    return { initial, fields, directorRequired, whitespaceRejected,
+      finished: setup.hidden && !workspace.hidden, focus: document.activeElement.id,
+      text: document.getElementById('draft').value };
+  });
+  assert.deepEqual(setupResult.initial, { setup: true, workspace: false });
+  assert.deepEqual(setupResult.fields, ['childName', 'group', 'parentName', 'schoolName', 'director']);
+  assert.equal(setupResult.directorRequired, true);
+  assert.equal(setupResult.whitespaceRejected, true);
+  assert.equal(setupResult.finished, true);
+  assert.equal(setupResult.focus, 'request-heading');
+  assert.match(setupResult.text, /Тестовому заведующему/);
+  assert.match(setupResult.text, /Первый ребёнок/);
+
   const summary = await evaluate(() => {
     const form = (id, fields) => {
       const element = document.getElementById(id);
+      const picker = element.elements.record;
+      picker.value = '';
+      picker.dispatchEvent(new Event('change'));
       for (const [field, value] of Object.entries(fields)) element.elements[field].value = value;
       element.requestSubmit();
     };
-    form('school-form', { name: 'Учебный сад', director: 'Тестовому заведующему' });
-    form('children-form', { name: 'Первый ребёнок', group: 'Пример 1' });
     form('children-form', { name: 'Второй ребёнок', group: 'Пример 2' });
-    form('parents-form', { name: 'Первого родителя' });
     form('parents-form', { name: 'Второго родителя' });
     document.querySelector('[value=period]').click();
     const start = document.getElementById('start');
@@ -158,6 +188,8 @@ try {
   await command('Page.reload', { ignoreCache: false });
   await until(() => evaluate(() => document.getElementById('child')?.options.length === 3));
   assert.equal(await evaluate(() => document.getElementById('parent').selectedOptions[0].textContent), 'Второго родителя');
+  assert.equal(await evaluate(() => document.getElementById('setup').hidden &&
+    !document.getElementById('statement-workspace').hidden), true);
   await until(() => evaluate(() => {
     const canvas = document.getElementById('signature');
     return canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some(value => value > 0);
@@ -167,7 +199,7 @@ try {
     form.querySelector('button.remove').click();
     return document.getElementById('parent').selectedOptions[0].textContent;
   }), 'Первого родителя');
-  console.log('Mobile viewport, family records, date range, manual text, touch signature, PDF share payload and offline reload passed.');
+  console.log('First-run setup, mobile viewport, family records, date range, manual text, touch signature, PDF share payload and offline reload passed.');
 } catch (error) {
   if (browserLog) console.error(browserLog);
   throw error;

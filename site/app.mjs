@@ -132,10 +132,14 @@ function bindProfiles(kind, fields, selection, selectId) {
     persist('Карточка удалена.');
   });
   loadEditor(state[selection]);
+  return loadEditor;
 }
 
 const school = $('school-form');
-for (const field of ['name', 'director']) school.elements[field].value = state.school[field] ?? '';
+function loadSchoolEditor() {
+  for (const field of ['name', 'director']) school.elements[field].value = state.school[field] ?? '';
+}
+loadSchoolEditor();
 school.addEventListener('submit', event => {
   event.preventDefault();
   const name = school.elements.name.value.trim();
@@ -147,10 +151,62 @@ school.addEventListener('submit', event => {
   persist('Реквизиты детского сада сохранены.');
 });
 
-bindProfiles('children', ['name', 'group'], 'childId', 'child');
-bindProfiles('parents', ['name'], 'parentId', 'parent');
-refreshSelections();
-$('profiles').open = !hasProfiles();
+const loadChildEditor = bindProfiles('children', ['name', 'group'], 'childId', 'child');
+const loadParentEditor = bindProfiles('parents', ['name'], 'parentId', 'parent');
+
+const setup = $('setup');
+const workspace = $('statement-workspace');
+const setupChild = selected('children') ?? state.children[0];
+const setupParent = selected('parents') ?? state.parents[0];
+const needsSetup = !(state.school.name && state.school.director && setupChild && setupParent);
+setup.hidden = !needsSetup;
+workspace.hidden = needsSetup;
+
+if (needsSetup) {
+  setup.elements.childName.value = setupChild?.name ?? '';
+  setup.elements.group.value = setupChild?.group ?? '';
+  setup.elements.parentName.value = setupParent?.name ?? '';
+  setup.elements.schoolName.value = state.school.name ?? '';
+  setup.elements.director.value = state.school.director ?? '';
+} else {
+  // Restore a usable default when no family member was selected at the last visit.
+  state.childId = setupChild.id;
+  state.parentId = setupParent.id;
+  refreshSelections();
+  loadChildEditor(state.childId);
+  loadParentEditor(state.parentId);
+}
+
+setup.addEventListener('submit', event => {
+  event.preventDefault();
+  const values = ['childName', 'group', 'parentName', 'schoolName', 'director']
+    .map(field => setup.elements[field].value.trim());
+  if (values.some(value => !value)) {
+    $('setup-status').textContent = 'Заполните все обязательные поля.';
+    return;
+  }
+  const [childName, group, parentName, schoolName, director] = values;
+  const child = setupChild ?? { id: crypto.randomUUID() };
+  const parent = setupParent ?? { id: crypto.randomUUID() };
+  Object.assign(child, { name: childName, group });
+  Object.assign(parent, { name: parentName });
+  if (!setupChild) state.children.push(child);
+  if (!setupParent) state.parents.push(parent);
+  state.childId = child.id;
+  state.parentId = parent.id;
+  state.school = { name: schoolName, director };
+
+  loadSchoolEditor();
+  loadChildEditor(child.id);
+  loadParentEditor(parent.id);
+  refreshSelections();
+  refreshDraft();
+  refreshInk();
+  persist('Реквизиты сохранены.');
+  setup.hidden = true;
+  workspace.hidden = false;
+  $('request-heading').focus();
+});
 $('reason').value = defaultReason;
 $('start').value = $('end').value = localDate();
 request.addEventListener('submit', event => event.preventDefault());

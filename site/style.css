@@ -35,6 +35,8 @@ legend { margin-bottom: .45rem; }
 .choices input:checked + span { background: var(--accent); color: white; }
 .choices input:focus-visible + span { outline: 3px solid #995300; outline-offset: 3px; }
 canvas { display: block; width: 100%; aspect-ratio: 10 / 3; background: #fcfdfb; border: 1px dashed #7b9182; border-radius: .5rem; touch-action: none; }
-#status:empty { display: none; }
+.setup-fields { display: grid; gap: .55rem; }
+.setup-fields legend { font-weight: 650; }
+#status:empty, #setup-status:empty { display: none; }
 footer a { color: var(--accent); }
 @media (min-width: 38rem) { .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
