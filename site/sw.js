@@ -1,5 +1,5 @@
 const prefix = 'kindergarten-static-';
-const cacheName = prefix + '10';
+const cacheName = prefix + '11';
 const shell = ['./', './index.html', './style.css', './app.mjs', './model.mjs', './pdf.mjs',
   './support.mjs', './names.mjs', './vendor/petrovich.mjs', './app.webmanifest', './icon-192.png', './icon-512.png'];
 
