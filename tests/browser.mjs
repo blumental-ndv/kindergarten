@@ -1,0 +1,172 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { existsSync } from 'node:fs';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { extname, join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+
+const profile = await mkdtemp(join(tmpdir(), 'kindergarten-test-'));
+const chrome = process.env.CHROME_BIN || [
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium',
+].find(existsSync);
+assert.ok(chrome, 'Set CHROME_BIN to a Chrome or Chromium executable.');
+
+const types = { '.html': 'text/html', '.css': 'text/css', '.mjs': 'text/javascript', '.js': 'text/javascript',
+  '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+let offline = false;
+const server = createServer(async (req, res) => {
+  const name = req.url === '/kindergarten/' ? 'index.html' : req.url.match(/^\/kindergarten\/([\w.-]+)$/)?.[1];
+  try {
+    assert.ok(name && types[extname(name)] && !offline);
+    const data = await readFile(new URL(`../site/${name}`, import.meta.url));
+    res.writeHead(200, { 'Content-Type': types[extname(name)] }).end(data);
+  } catch {
+    res.writeHead(404).end();
+  }
+});
+server.listen(0, '127.0.0.1');
+await once(server, 'listening');
+const origin = `http://127.0.0.1:${server.address().port}/kindergarten/`;
+const child = spawn(chrome, ['--headless', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
+  '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
+const exited = once(child, 'exit');
+let socket;
+let nextId = 0;
+const pending = new Map();
+
+async function until(check) {
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const value = await check();
+    if (value) return value;
+    await delay(100);
+  }
+  throw new Error('Timed out waiting for the browser.');
+}
+
+async function command(method, params = {}) {
+  const id = ++nextId;
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      pending.delete(id);
+      reject(new Error(`Timed out: ${method}`));
+    }, 10_000);
+    pending.set(id, response => {
+      clearTimeout(timer);
+      if (response.error) reject(new Error(response.error.message));
+      else resolve(response.result);
+    });
+    socket.send(JSON.stringify({ id, method, params }));
+  });
+}
+
+async function evaluate(fn, ...args) {
+  const expression = `(${fn})(...${JSON.stringify(args)})`;
+  const result = await command('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+  assert.equal(result.exceptionDetails, undefined, result.exceptionDetails?.exception?.description);
+  return result.result.value;
+}
+
+try {
+  const port = await until(async () => {
+    try { return (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]; } catch { return ''; }
+  });
+  const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+  socket = new WebSocket(targets.find(target => target.type === 'page').webSocketDebuggerUrl);
+  await once(socket, 'open');
+  socket.addEventListener('message', event => {
+    const response = JSON.parse(event.data);
+    pending.get(response.id)?.(response);
+    pending.delete(response.id);
+  });
+  await command('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 2, mobile: true });
+  await command('Page.navigate', { url: origin });
+  await until(() => evaluate(() => location.pathname === '/kindergarten/' && Boolean(navigator.serviceWorker.controller)));
+  const summary = await evaluate(() => {
+    const form = (id, fields) => {
+      const element = document.getElementById(id);
+      for (const [field, value] of Object.entries(fields)) element.elements[field].value = value;
+      element.requestSubmit();
+    };
+    form('school-form', { name: 'Учебный сад', director: 'Тестовому заведующему' });
+    form('children-form', { name: 'Первый ребёнок', group: 'Пример 1' });
+    form('children-form', { name: 'Второй ребёнок', group: 'Пример 2' });
+    form('parents-form', { name: 'Первого родителя' });
+    form('parents-form', { name: 'Второго родителя' });
+    document.querySelector('[value=period]').click();
+    const start = document.getElementById('start');
+    const end = document.getElementById('end');
+    start.value = '2030-07-14';
+    end.value = '2030-07-13';
+    end.dispatchEvent(new Event('input', { bubbles: true }));
+    const draft = document.getElementById('draft');
+    const invalid = draft.value;
+    end.value = '2030-07-15';
+    end.dispatchEvent(new Event('input', { bubbles: true }));
+    const text = draft.value;
+    draft.value += '\nДополнительный текст.';
+    draft.dispatchEvent(new Event('input', { bubbles: true }));
+    document.querySelector('[value=tomorrow]').click();
+    return { invalid, text, edited: draft.value, donation: !document.getElementById('support').hidden,
+      viewport: window.innerWidth, width: document.documentElement.scrollWidth };
+  });
+  assert.equal(summary.invalid, '');
+  assert.match(summary.text, /Второй ребёнок.*с 14\.07\.2030 по 15\.07\.2030 включительно/);
+  assert.match(summary.edited, /Дополнительный текст/);
+  assert.equal(summary.donation, false);
+  assert.equal(summary.viewport, 375);
+  assert.equal(summary.width, summary.viewport);
+
+  const point = await evaluate(() => {
+    const canvas = document.getElementById('signature');
+    canvas.scrollIntoView({ block: 'center' });
+    const bounds = canvas.getBoundingClientRect();
+    return { x: bounds.left + 20, y: bounds.top + 20 };
+  });
+  await command('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+  await command('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: point.x + 45, y: point.y + 20 }] });
+  await command('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  assert.equal(await evaluate(() => {
+    document.getElementById('save-ink').click();
+    return (JSON.parse(localStorage.getItem('kindergarten:v1')).parents[1].signature || '').startsWith('data:image/png;');
+  }), true);
+
+  const pdf = await evaluate(async () => {
+    let exported;
+    Object.defineProperty(navigator, 'canShare', { value: ({ files }) => files.length === 1 });
+    Object.defineProperty(navigator, 'share', { value: ({ files }) => { exported = files[0]; return Promise.resolve(); } });
+    const draft = document.getElementById('draft');
+    draft.value += '\nСтрока для проверки переноса страницы.'.repeat(60);
+    document.getElementById('share').click();
+    const bytes = await exported.arrayBuffer();
+    const source = new TextDecoder().decode(bytes);
+    return { signature: source.slice(0, 8), pages: Number(source.match(/\/Count (\d+)/)[1]), type: exported.type };
+  });
+  assert.equal(pdf.signature, '%PDF-1.4');
+  assert.equal(pdf.type, 'application/pdf');
+  assert.ok(pdf.pages > 1);
+
+  offline = true;
+  await command('Page.reload', { ignoreCache: false });
+  await until(() => evaluate(() => document.getElementById('child')?.options.length === 3));
+  assert.equal(await evaluate(() => document.getElementById('parent').selectedOptions[0].textContent), 'Второго родителя');
+  await until(() => evaluate(() => {
+    const canvas = document.getElementById('signature');
+    return canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some(value => value > 0);
+  }));
+  assert.equal(await evaluate(() => {
+    const form = document.getElementById('parents-form');
+    form.querySelector('button.remove').click();
+    return document.getElementById('parent').selectedOptions[0].textContent;
+  }), 'Первого родителя');
+  console.log('Mobile viewport, family records, date range, manual text, touch signature, PDF share payload and offline reload passed.');
+} finally {
+  socket?.close();
+  child.kill();
+  server.close();
+  await exited;
+  await rm(profile, { recursive: true, force: true, maxRetries: 5 });
+}
