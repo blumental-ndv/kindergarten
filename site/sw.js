@@ -1,7 +1,7 @@
 const prefix = 'kindergarten-static-';
-const cacheName = prefix + '2';
+const cacheName = prefix + '3';
 const shell = ['./', './index.html', './style.css', './app.mjs', './model.mjs', './pdf.mjs',
-  './support.mjs', './app.webmanifest', './icon-192.png', './icon-512.png'];
+  './support.mjs', './names.mjs', './vendor/petrovich.mjs', './app.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(shell)));

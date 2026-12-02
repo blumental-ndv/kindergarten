@@ -16,6 +16,7 @@
   <header><h1>Заявление в детский сад</h1><p>Оформите отсутствие ребёнка. Реквизиты и подписи хранятся на этом устройстве.</p></header>
   <form id="setup" class="card" hidden>
     <h2>Заполните реквизиты для первого заявления</h2>
+    <p>Введите фамилию, имя и отчество как в документах. Падежи подставятся автоматически.</p>
     <fieldset class="setup-fields">
       <legend>Ребёнок</legend>
       <label>ФИО ребёнка<input name="childName" maxlength="150" required></label>
@@ -23,13 +24,19 @@
     </fieldset>
     <fieldset class="setup-fields">
       <legend>Родитель</legend>
-      <label>ФИО родителя в родительном падеже<input name="parentName" maxlength="150" required></label>
+      <label>ФИО родителя<input name="parentName" maxlength="150" required></label>
     </fieldset>
     <fieldset class="setup-fields">
       <legend>Детский сад</legend>
       <label>Название детского сада<input name="schoolName" maxlength="180" required></label>
-      <label>ФИО заведующего в дательном падеже<input name="director" maxlength="150" required></label>
+      <label>ФИО заведующего<input name="director" maxlength="150" required></label>
     </fieldset>
+    <details class="case-options">
+      <summary>Уточнить написание в заявлении</summary>
+      <label>ФИО ребёнка после «отсутствие моего ребёнка»<input name="childNameCase" maxlength="180"></label>
+      <label>ФИО родителя после «от»<input name="parentNameCase" maxlength="180"></label>
+      <label>ФИО заведующего после «Заведующему»<input name="directorCase" maxlength="180"></label>
+    </details>
     <button type="submit">Сохранить и перейти к заявлению</button>
     <p id="setup-status" role="status"></p>
   </form>
@@ -56,10 +63,15 @@
     </form>
     <details id="profiles" class="card">
       <summary>Реквизиты детского сада и семьи</summary>
+      <p>В новых карточках вводите ФИО как в документах. Если нужно, уточните написание для заявления.</p>
       <form id="school-form">
         <h3>Детский сад</h3>
         <label>Название детского сада<input name="name" maxlength="180" required></label>
-        <label>ФИО заведующего в дательном падеже<input name="director" maxlength="150" required></label>
+        <label>ФИО заведующего<input name="director" maxlength="150" required></label>
+        <details class="case-options">
+          <summary>Уточнить ФИО в заявлении</summary>
+          <label>ФИО после «Заведующему»<input name="directorCase" maxlength="180"></label>
+        </details>
         <button type="submit">Сохранить детский сад</button>
       </form>
       <div class="columns">
@@ -68,12 +80,20 @@
           <label>Карточка<select name="record"></select></label>
           <label>ФИО ребёнка<input name="name" maxlength="150" required></label>
           <label>Группа<input name="group" maxlength="100" required></label>
+          <details class="case-options">
+            <summary>Уточнить ФИО в заявлении</summary>
+            <label>ФИО после «отсутствие моего ребёнка»<input name="nameCase" maxlength="180"></label>
+          </details>
           <div class="actions"><button type="submit">Сохранить</button><button type="button" class="secondary remove">Удалить</button></div>
         </form>
         <form id="parents-form">
           <h3>Родители</h3>
           <label>Карточка<select name="record"></select></label>
-          <label>ФИО родителя в родительном падеже<input name="name" maxlength="150" required></label>
+          <label>ФИО родителя<input name="name" maxlength="150" required></label>
+          <details class="case-options">
+            <summary>Уточнить ФИО в заявлении</summary>
+            <label>ФИО после «от»<input name="nameCase" maxlength="180"></label>
+          </details>
           <div class="actions"><button type="submit">Сохранить</button><button type="button" class="secondary remove">Удалить</button></div>
         </form>
       </div>
