@@ -8,12 +8,12 @@ import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
-const profile = await mkdtemp(join(tmpdir(), 'kindergarten-test-'));
 const chrome = process.env.CHROME_BIN || [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium',
 ].find(existsSync);
 assert.ok(chrome, 'Set CHROME_BIN to a Chrome or Chromium executable.');
+const profile = await mkdtemp(join(tmpdir(), 'kindergarten-test-'));
 
 const types = { '.html': 'text/html', '.css': 'text/css', '.mjs': 'text/javascript', '.js': 'text/javascript',
   '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
@@ -32,14 +32,18 @@ server.listen(0, '127.0.0.1');
 await once(server, 'listening');
 const origin = `http://127.0.0.1:${server.address().port}/kindergarten/`;
 const child = spawn(chrome, ['--headless', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
-  '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
-const exited = once(child, 'exit');
+  '--disable-background-networking', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'],
+{ stdio: ['ignore', 'ignore', 'pipe'] });
+let browserLog = '';
+child.stderr.setEncoding('utf8').on('data', data => { browserLog = (browserLog + data).slice(-6000); });
+const exited = once(child, 'close');
 let socket;
 let nextId = 0;
 const pending = new Map();
 
-async function until(check) {
-  for (let attempt = 0; attempt < 100; attempt++) {
+async function until(check, timeout = 10_000) {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
     const value = await check();
     if (value) return value;
     await delay(100);
@@ -72,8 +76,9 @@ async function evaluate(fn, ...args) {
 
 try {
   const port = await until(async () => {
+    if (child.exitCode !== null || child.signalCode !== null) throw new Error('Chrome exited before opening DevTools.');
     try { return (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]; } catch { return ''; }
-  });
+  }, 30_000);
   const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
   socket = new WebSocket(targets.find(target => target.type === 'page').webSocketDebuggerUrl);
   await once(socket, 'open');
@@ -163,6 +168,9 @@ try {
     return document.getElementById('parent').selectedOptions[0].textContent;
   }), 'Первого родителя');
   console.log('Mobile viewport, family records, date range, manual text, touch signature, PDF share payload and offline reload passed.');
+} catch (error) {
+  if (browserLog) console.error(browserLog);
+  throw error;
 } finally {
   socket?.close();
   child.kill();
