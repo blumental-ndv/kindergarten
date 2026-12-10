@@ -1,5 +1,5 @@
 import { datesFor, defaultReason, emptyState, localDate, readState, statement, storageKey } from './model.mjs';
-import { inflectName, resolveSavedNameCase, signatureName } from './names.mjs';
+import { inflectName, resolveSavedNameCase, signatureName, statementFilename } from './names.mjs';
 import { makePdf } from './pdf.mjs';
 import { connectMiniApp } from './mini-app.mjs';
 import { supportLink } from './support.mjs';
@@ -430,7 +430,8 @@ function pdfFile() {
   if (!manuallyEdited) requestDates();
   if (!draft.value.trim()) throw new Error('Проверьте причину отсутствия и текст заявления.');
   const printedName = signatureName(selected('parents').name);
-  return new File([makePdf(draft.value, hasInk ? canvas : null, printedName)], `zayavlenie-${localDate()}.pdf`, { type: 'application/pdf' });
+  const filename = statementFilename(selected('children').name, localDate());
+  return new File([makePdf(draft.value, hasInk ? canvas : null, printedName)], filename, { type: 'application/pdf' });
 }
 
 $('download').addEventListener('click', () => {

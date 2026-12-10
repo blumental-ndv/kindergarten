@@ -253,7 +253,7 @@ try {
     CanvasRenderingContext2D.prototype.drawImage = drawImage;
     const bytes = await exported.arrayBuffer();
     const source = new TextDecoder().decode(bytes);
-    return { signature: source.slice(0, 8), pages: Number(source.match(/\/Count (\d+)/)[1]), type: exported.type, painted, drawnSignature };
+    return { signature: source.slice(0, 8), pages: Number(source.match(/\/Count (\d+)/)[1]), type: exported.type, filename: exported.name, painted, drawnSignature };
   });
   assert.equal(pdf.signature, '%PDF-1.4');
   assert.equal(pdf.type, 'application/pdf');
@@ -285,8 +285,9 @@ try {
   const filename = await evaluate(async () => {
     const { localDate } = await import('./model.mjs');
     document.getElementById('download').click();
-    return `zayavlenie-${localDate()}.pdf`;
+    return `Заявление — ребёнок В. — ${localDate()}.pdf`;
   });
+  assert.equal(pdf.filename, filename);
   const downloaded = await until(async () => {
     try { return await readFile(join(downloads, filename)); } catch (error) {
       if (error.code !== 'ENOENT') throw error;
