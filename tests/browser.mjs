@@ -378,10 +378,35 @@ try {
     api.BackButton.click();
     api.colorScheme = 'light';
     api.viewportStableHeight = 520;
-    window.bridgeRefresh();
+    await window.bridgeRefresh();
     return [shown, api.BackButton.visible, panel.open, document.documentElement.dataset.miniAppTheme,
       document.documentElement.style.getPropertyValue('--mini-app-height')];
   }), [true, false, false, 'light', '520px']);
+  await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
+  await evaluate(async () => {
+    window.WebApp = {
+      platform: 'android',
+      getViewportSize: async () => ({ width: 375, height: 610 }),
+      openLink: url => { window.maxLink = url; },
+    };
+    history.replaceState(null, '', '#WebAppPlatform=android&WebAppVersion=26.2.8&WebAppData=fixture');
+    const { connectMiniApp } = await import('./mini-app.mjs');
+    await connectMiniApp(document.getElementById('open-browser'));
+  });
+  assert.deepEqual(await evaluate(() => {
+    const root = document.documentElement;
+    const link = document.getElementById('open-browser');
+    link.click();
+    return [root.dataset.miniApp, root.dataset.miniAppTheme,
+      root.style.getPropertyValue('--mini-app-height'), link.hidden, window.maxLink];
+  }), ['max', 'dark', '610px', false, origin]);
+  await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
+  await until(() => evaluate(() => document.documentElement.dataset.miniAppTheme === 'light'));
+  await evaluate(() => {
+    window.WebApp.getViewportSize = async () => { throw new Error('Unsupported client'); };
+    window.dispatchEvent(new Event('resize'));
+  });
+  await until(() => evaluate(() => !document.documentElement.style.getPropertyValue('--mini-app-height')));
   console.log('First-run setup, touch signature, PDF, offline reload, personal data reset and service worker update passed.');
 } catch (error) {
   if (browserLog) console.error(browserLog);
