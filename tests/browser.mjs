@@ -346,6 +346,42 @@ try {
     document.querySelector('#parents-form input[name=name]').labels[0].textContent,
   ]);
   assert.deepEqual(parentLabels, ['ФИО родителя (как в документах)', 'ФИО родителя (как в документах)']);
+  assert.equal(await evaluate(() => document.getElementById('open-browser').hidden), true);
+  await evaluate(async () => {
+    window.bridgeCalls = [];
+    const calls = window.bridgeCalls;
+    const back = { show: () => { back.visible = true; }, hide: () => { back.visible = false; },
+      onClick: callback => { back.click = callback; } };
+    window.Telegram = { WebApp: {
+      platform: 'android', colorScheme: 'dark', viewportStableHeight: 640, BackButton: back,
+      onEvent: (name, refresh) => { window.bridgeRefresh = refresh; },
+      ready: () => calls.push('ready'), expand: () => calls.push('expand'),
+      openLink: url => calls.push(url),
+    } };
+    history.replaceState(null, '', '#tgWebAppVersion=8.0&tgWebAppData=fixture');
+    const { connectMiniApp } = await import('./mini-app.mjs');
+    await connectMiniApp(document.getElementById('open-browser'));
+  });
+  assert.deepEqual(await evaluate(() => {
+    const root = document.documentElement;
+    const link = document.getElementById('open-browser');
+    link.click();
+    return [root.dataset.miniApp, root.dataset.miniAppTheme,
+      root.style.getPropertyValue('--mini-app-height'), link.hidden, window.bridgeCalls];
+  }), ['telegram', 'dark', '640px', false, ['ready', 'expand', origin]]);
+  assert.deepEqual(await evaluate(async () => {
+    const panel = document.querySelector('#setup details');
+    const api = window.Telegram.WebApp;
+    panel.open = true;
+    await new Promise(resolve => panel.addEventListener('toggle', resolve, { once: true }));
+    const shown = api.BackButton.visible;
+    api.BackButton.click();
+    api.colorScheme = 'light';
+    api.viewportStableHeight = 520;
+    window.bridgeRefresh();
+    return [shown, api.BackButton.visible, panel.open, document.documentElement.dataset.miniAppTheme,
+      document.documentElement.style.getPropertyValue('--mini-app-height')];
+  }), [true, false, false, 'light', '520px']);
   console.log('First-run setup, touch signature, PDF, offline reload, personal data reset and service worker update passed.');
 } catch (error) {
   if (browserLog) console.error(browserLog);
