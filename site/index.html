@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://telegram.org/js/telegram-web-app.js https://st.max.ru/js/max-web-app.js; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#f6f7ee">
   <link rel="manifest" href="./app.webmanifest">
   <link rel="apple-touch-icon" href="./icon-192.png">
@@ -140,6 +140,7 @@
       <h2>Готовое заявление</h2>
       <div class="actions"><button id="download" type="button">Скачать PDF</button><button id="share" type="button" class="secondary">Поделиться PDF</button></div>
       <p id="status" role="status" aria-live="polite"></p>
+      <a id="open-browser" href="./" target="_blank" rel="noopener noreferrer" hidden>Открыть в браузере</a>
     </section>
     <footer id="support" hidden><a rel="noopener noreferrer">Поддержать автора через СБП</a></footer>
   </div>

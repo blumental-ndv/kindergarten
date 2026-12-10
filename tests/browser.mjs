@@ -280,6 +280,50 @@ try {
   assert.ok(pdf.painted.some(line => line.text.startsWith('С момента получения настоящего заявления')));
   assert.ok(pdf.painted.every(line => !line.text.includes('**')));
 
+  const downloads = await mkdtemp(join(profile, 'downloads-'));
+  await command('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
+  const filename = await evaluate(async () => {
+    const { localDate } = await import('./model.mjs');
+    document.getElementById('download').click();
+    return `zayavlenie-${localDate()}.pdf`;
+  });
+  const downloaded = await until(async () => {
+    try { return await readFile(join(downloads, filename)); } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+  });
+  assert.equal(downloaded.subarray(0, 8).toString(), '%PDF-1.4');
+
+  assert.deepEqual(await evaluate(() => {
+    const canvas = document.getElementById('signature');
+    const storage = () => JSON.parse(localStorage.getItem('kindergarten:v1'));
+    const blank = () => !canvas.getContext('2d').getImageData(450, 200, 1, 1).data[3];
+    const parent = document.getElementById('parent');
+    parent.selectedIndex = 1;
+    parent.dispatchEvent(new Event('change'));
+    const otherParentBlank = blank();
+    parent.selectedIndex = 2;
+    parent.dispatchEvent(new Event('change'));
+    const saved = storage().parents[1].signature;
+    document.getElementById('clear').click();
+    const cleared = blank() && storage().parents[1].signature === saved;
+    document.getElementById('forget-ink').click();
+    return [otherParentBlank, cleared, storage().parents.every(record => !record.signature)];
+  }), [true, true, true]);
+
+  assert.deepEqual(await evaluate(() => {
+    const select = document.getElementById('child');
+    select.selectedIndex = 1;
+    select.dispatchEvent(new Event('change'));
+    const form = document.getElementById('children-form');
+    form.elements.group.value = 'Пример 3';
+    form.requestSubmit();
+    const saved = JSON.parse(localStorage.getItem('kindergarten:v1'));
+    select.selectedIndex = 2;
+    select.dispatchEvent(new Event('change'));
+    return [saved.children.length, saved.children[0].group, saved.childId === saved.children[0].id];
+  }), [2, 'Пример 3', true]);
+
   await evaluate(() => {
     const saved = JSON.parse(localStorage.getItem('kindergarten:v1'));
     const legacy = document.createElement('canvas');
@@ -304,6 +348,13 @@ try {
     form.querySelector('button.remove').click();
     return document.getElementById('parent').selectedOptions[0].textContent;
   }), 'Петров Иван Андреевич');
+  assert.deepEqual(await evaluate(() => {
+    const form = document.getElementById('children-form');
+    form.querySelector('button.remove').click();
+    const select = document.getElementById('child');
+    const saved = JSON.parse(localStorage.getItem('kindergarten:v1'));
+    return [select.options.length, saved.children.length, saved.children[0].group];
+  }), [2, 1, 'Пример 3']);
   assert.match(await evaluate(() => document.getElementById('draft').value), /от Петрова И\. А\./);
   const privacyCopy = await evaluate(() => document.querySelector('header p').textContent);
   assert.match(privacyCopy, /Реквизиты и подписи хранятся на вашем устройстве, данные никуда не передаются/);
@@ -346,6 +397,67 @@ try {
     document.querySelector('#parents-form input[name=name]').labels[0].textContent,
   ]);
   assert.deepEqual(parentLabels, ['ФИО родителя (как в документах)', 'ФИО родителя (как в документах)']);
+  assert.equal(await evaluate(() => document.getElementById('open-browser').hidden), true);
+  await evaluate(async () => {
+    window.bridgeCalls = [];
+    const calls = window.bridgeCalls;
+    const back = { show: () => { back.visible = true; }, hide: () => { back.visible = false; },
+      onClick: callback => { back.click = callback; } };
+    window.Telegram = { WebApp: {
+      platform: 'android', colorScheme: 'dark', viewportStableHeight: 640, BackButton: back,
+      onEvent: (name, refresh) => { window.bridgeRefresh = refresh; },
+      ready: () => calls.push('ready'), expand: () => calls.push('expand'),
+      openLink: url => calls.push(url),
+    } };
+    history.replaceState(null, '', '#tgWebAppVersion=8.0&tgWebAppData=fixture');
+    const { connectMiniApp } = await import('./mini-app.mjs');
+    await connectMiniApp(document.getElementById('open-browser'));
+  });
+  assert.deepEqual(await evaluate(() => {
+    const root = document.documentElement;
+    const link = document.getElementById('open-browser');
+    link.click();
+    return [root.dataset.miniApp, root.dataset.miniAppTheme,
+      root.style.getPropertyValue('--mini-app-height'), link.hidden, window.bridgeCalls];
+  }), ['telegram', 'dark', '640px', false, ['ready', 'expand', origin]]);
+  assert.deepEqual(await evaluate(async () => {
+    const panel = document.querySelector('#setup details');
+    const api = window.Telegram.WebApp;
+    panel.open = true;
+    await new Promise(resolve => panel.addEventListener('toggle', resolve, { once: true }));
+    const shown = api.BackButton.visible;
+    api.BackButton.click();
+    api.colorScheme = 'light';
+    api.viewportStableHeight = 520;
+    await window.bridgeRefresh();
+    return [shown, api.BackButton.visible, panel.open, document.documentElement.dataset.miniAppTheme,
+      document.documentElement.style.getPropertyValue('--mini-app-height')];
+  }), [true, false, false, 'light', '520px']);
+  await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
+  await evaluate(async () => {
+    window.WebApp = {
+      platform: 'android',
+      getViewportSize: async () => ({ width: 375, height: 610 }),
+      openLink: url => { window.maxLink = url; },
+    };
+    history.replaceState(null, '', '#WebAppPlatform=android&WebAppVersion=26.2.8&WebAppData=fixture');
+    const { connectMiniApp } = await import('./mini-app.mjs');
+    await connectMiniApp(document.getElementById('open-browser'));
+  });
+  assert.deepEqual(await evaluate(() => {
+    const root = document.documentElement;
+    const link = document.getElementById('open-browser');
+    link.click();
+    return [root.dataset.miniApp, root.dataset.miniAppTheme,
+      root.style.getPropertyValue('--mini-app-height'), link.hidden, window.maxLink];
+  }), ['max', 'dark', '610px', false, origin]);
+  await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
+  await until(() => evaluate(() => document.documentElement.dataset.miniAppTheme === 'light'));
+  await evaluate(() => {
+    window.WebApp.getViewportSize = async () => { throw new Error('Unsupported client'); };
+    window.dispatchEvent(new Event('resize'));
+  });
+  await until(() => evaluate(() => !document.documentElement.style.getPropertyValue('--mini-app-height')));
   console.log('First-run setup, touch signature, PDF, offline reload, personal data reset and service worker update passed.');
 } catch (error) {
   if (browserLog) console.error(browserLog);

@@ -41,3 +41,18 @@ canvas { display: block; width: 100%; height: auto; background: #fcfdfb; border:
 #signature-photo-status:empty, #status:empty, #setup-status:empty { display: none; }
 footer a { color: var(--accent); }
 @media (min-width: 38rem) { .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+html[data-mini-app] body { min-height: var(--mini-app-height, 100dvh); }
+html[data-mini-app-theme="dark"] {
+  color-scheme: dark;
+  color: #e6eee8;
+  background: #19231d;
+  --accent: #a4d3b9;
+  --line: #506459;
+}
+[data-mini-app-theme="dark"] .card,
+[data-mini-app-theme="dark"] button.secondary,
+[data-mini-app-theme="dark"] .choices span { background: #25332b; }
+[data-mini-app-theme="dark"] :is(input:not([type=radio]), select, textarea) { background: #1b2820; }
+[data-mini-app-theme="dark"] button:not(.secondary),
+[data-mini-app-theme="dark"] .choices input:checked + span { background: var(--accent); color: #19231d; }
+#open-browser { color: var(--accent); justify-self: start; }
