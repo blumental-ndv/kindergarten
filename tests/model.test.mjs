@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { datesFor, localDate, readState, statement, storageKey } from '../site/model.mjs';
-import { inflectName, signatureName } from '../site/names.mjs';
+import { inflectName, signatureName, statementFilename } from '../site/names.mjs';
 import { encodePdf, wrappedLines } from '../site/pdf.mjs';
 import { supportLink } from '../site/support.mjs';
 
@@ -121,4 +121,14 @@ test('signature name keeps the surname and abbreviates given names', () => {
   assert.equal(signatureName('  Орлова А.О.  '), 'Орлова А. О.');
   assert.equal(signatureName('Орлова Анна'), 'Орлова А.');
   assert.equal(signatureName('Орлов'), 'Орлов');
+});
+
+test('statement filename keeps the given name and surname initial only', () => {
+  const date = '2030-07-14';
+  assert.equal(statementFilename('  Ёлкина   Анна-Мария Сергеевна ', date),
+    'Заявление — Анна-Мария Ё. — 2030-07-14.pdf');
+  assert.equal(statementFilename('Миронова А.С.', date), 'Заявление — А М. — 2030-07-14.pdf');
+  assert.equal(statementFilename('Анна', date), 'Заявление — Анна — 2030-07-14.pdf');
+  assert.equal(statementFilename('Миронова /', date), 'Заявление — 2030-07-14.pdf');
+  assert.ok(Buffer.byteLength(statementFilename('Миронова ' + '𐐀'.repeat(100), date)) < 255);
 });
