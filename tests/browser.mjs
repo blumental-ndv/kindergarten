@@ -280,6 +280,50 @@ try {
   assert.ok(pdf.painted.some(line => line.text.startsWith('С момента получения настоящего заявления')));
   assert.ok(pdf.painted.every(line => !line.text.includes('**')));
 
+  const downloads = await mkdtemp(join(profile, 'downloads-'));
+  await command('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
+  const filename = await evaluate(async () => {
+    const { localDate } = await import('./model.mjs');
+    document.getElementById('download').click();
+    return `zayavlenie-${localDate()}.pdf`;
+  });
+  const downloaded = await until(async () => {
+    try { return await readFile(join(downloads, filename)); } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+  });
+  assert.equal(downloaded.subarray(0, 8).toString(), '%PDF-1.4');
+
+  assert.deepEqual(await evaluate(() => {
+    const canvas = document.getElementById('signature');
+    const storage = () => JSON.parse(localStorage.getItem('kindergarten:v1'));
+    const blank = () => !canvas.getContext('2d').getImageData(450, 200, 1, 1).data[3];
+    const parent = document.getElementById('parent');
+    parent.selectedIndex = 1;
+    parent.dispatchEvent(new Event('change'));
+    const otherParentBlank = blank();
+    parent.selectedIndex = 2;
+    parent.dispatchEvent(new Event('change'));
+    const saved = storage().parents[1].signature;
+    document.getElementById('clear').click();
+    const cleared = blank() && storage().parents[1].signature === saved;
+    document.getElementById('forget-ink').click();
+    return [otherParentBlank, cleared, storage().parents.every(record => !record.signature)];
+  }), [true, true, true]);
+
+  assert.deepEqual(await evaluate(() => {
+    const select = document.getElementById('child');
+    select.selectedIndex = 1;
+    select.dispatchEvent(new Event('change'));
+    const form = document.getElementById('children-form');
+    form.elements.group.value = 'Пример 3';
+    form.requestSubmit();
+    const saved = JSON.parse(localStorage.getItem('kindergarten:v1'));
+    select.selectedIndex = 2;
+    select.dispatchEvent(new Event('change'));
+    return [saved.children.length, saved.children[0].group, saved.childId === saved.children[0].id];
+  }), [2, 'Пример 3', true]);
+
   await evaluate(() => {
     const saved = JSON.parse(localStorage.getItem('kindergarten:v1'));
     const legacy = document.createElement('canvas');
@@ -304,6 +348,13 @@ try {
     form.querySelector('button.remove').click();
     return document.getElementById('parent').selectedOptions[0].textContent;
   }), 'Петров Иван Андреевич');
+  assert.deepEqual(await evaluate(() => {
+    const form = document.getElementById('children-form');
+    form.querySelector('button.remove').click();
+    const select = document.getElementById('child');
+    const saved = JSON.parse(localStorage.getItem('kindergarten:v1'));
+    return [select.options.length, saved.children.length, saved.children[0].group];
+  }), [2, 1, 'Пример 3']);
   assert.match(await evaluate(() => document.getElementById('draft').value), /от Петрова И\. А\./);
   const privacyCopy = await evaluate(() => document.querySelector('header p').textContent);
   assert.match(privacyCopy, /Реквизиты и подписи хранятся на вашем устройстве, данные никуда не передаются/);
