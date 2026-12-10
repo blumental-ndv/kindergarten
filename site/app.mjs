@@ -1,6 +1,7 @@
 import { datesFor, defaultReason, emptyState, localDate, readState, statement, storageKey } from './model.mjs';
 import { inflectName, resolveSavedNameCase, signatureName } from './names.mjs';
 import { makePdf } from './pdf.mjs';
+import { connectMiniApp } from './mini-app.mjs';
 import { supportLink } from './support.mjs';
 
 const $ = id => document.getElementById(id);
@@ -450,7 +451,9 @@ $('share').addEventListener('click', async () => {
   try {
     const files = [pdfFile()];
     if (!navigator.share || !navigator.canShare?.({ files })) {
-      status('Этот браузер не поддерживает передачу PDF через меню. Скачайте файл.');
+      status($('open-browser').hidden
+        ? 'Этот браузер не поддерживает передачу PDF через меню. Скачайте файл.'
+        : 'Попробуйте скачать PDF. Если файл не открывается, оформите заявление в браузере.');
       return;
     }
     await navigator.share({ files });
@@ -464,6 +467,8 @@ if (donation) {
   $('support').querySelector('a').href = donation;
   $('support').hidden = false;
 }
+
+void connectMiniApp($('open-browser'));
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {
