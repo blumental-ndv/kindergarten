@@ -1,7 +1,7 @@
 const prefix = 'kindergarten-static-';
-const cacheName = prefix + '13';
+const cacheName = prefix + '14';
 const shell = ['./', './index.html', './style.css', './app.mjs', './model.mjs', './pdf.mjs',
-  './support.mjs', './names.mjs', './vendor/petrovich.mjs', './app.webmanifest', './icon-192.png', './icon-512.png'];
+  './support.mjs', './mini-app.mjs', './names.mjs', './vendor/petrovich.mjs', './app.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
