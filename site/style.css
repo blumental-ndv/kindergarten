@@ -51,8 +51,14 @@ canvas { display: block; width: 100%; height: auto; background: #fcfdfb; border:
 .setup-fields { display: grid; gap: .55rem; }
 .setup-fields legend { font-weight: 650; }
 #signature-photo-status:empty, #status:empty, #setup-status:empty { display: none; }
-.contact { margin-top: 1.5rem; font-size: .9rem; }
+.contact {
+  margin-top: 1.5rem;
+  color: #59665c;
+  font-size: .85rem;
+  text-align: center;
+}
 footer a { color: var(--accent); }
+.contact a { color: inherit; text-underline-offset: .15em; }
 @media (min-width: 38rem) { .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
 html[data-mini-app] body { min-height: var(--mini-app-height, 100dvh); }
 html[data-mini-app-theme="dark"] {
@@ -62,6 +68,7 @@ html[data-mini-app-theme="dark"] {
   --accent: #a4d3b9;
   --line: #506459;
 }
+[data-mini-app-theme="dark"] .contact { color: #a0afa2; }
 [data-mini-app-theme="dark"] .card,
 [data-mini-app-theme="dark"] button.secondary,
 [data-mini-app-theme="dark"] .choices span { background: #25332b; }
