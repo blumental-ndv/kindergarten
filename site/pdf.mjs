@@ -90,6 +90,32 @@ function formattedLines(paragraph, ctx, maxWidth) {
   });
 }
 
+function paintJustifiedLine(ctx, runs, left, right, y) {
+  const pieces = runs.flatMap(run => {
+    ctx.font = run.font;
+    return run.text.match(/[^ ]+| /g).map(text => ({
+      text, font: run.font, width: ctx.measureText(text).width,
+    }));
+  });
+  const gaps = pieces.filter(piece => piece.text === ' ').length;
+  const naturalWidth = pieces.reduce((total, piece) => total + piece.width, 0);
+  if (!gaps || naturalWidth >= right - left) return false;
+
+  const extraSpace = (right - left - naturalWidth) / gaps;
+  let x = left;
+  ctx.textAlign = 'left';
+  for (const piece of pieces) {
+    if (piece.text === ' ') {
+      x += piece.width + extraSpace;
+    } else {
+      ctx.font = piece.font;
+      ctx.fillText(piece.text, x, y);
+      x += piece.width;
+    }
+  }
+  return true;
+}
+
 export function makePdf(text, signature, printedName = '') {
   const width = 1240;
   const height = 1754;
@@ -103,7 +129,8 @@ export function makePdf(text, signature, printedName = '') {
   const titleIndex = paragraphs.findIndex(line => line.trim() === 'Заявление');
   const lines = paragraphs.flatMap((paragraph, index) => {
     const align = index === titleIndex ? 'center' : index < titleIndex ? 'right' : 'left';
-    return formattedLines(paragraph, ctx, width - 2 * margin).map(runs => ({ runs, align }));
+    const rows = formattedLines(paragraph, ctx, width - 2 * margin);
+    return rows.map((runs, row) => ({ runs, align, justify: align === 'left' && row < rows.length - 1 }));
   });
   const horizontal = { left: margin, center: width / 2, right: width - margin };
   const images = [];
@@ -119,10 +146,14 @@ export function makePdf(text, signature, printedName = '') {
     images.push({ width, height, bytes: Uint8Array.from(atob(encoded), character => character.charCodeAt(0)) });
   }
   startPage();
-  for (const { runs, align } of lines) {
+  for (const { runs, align, justify } of lines) {
     if (y > height - margin) {
       savePage();
       startPage();
+    }
+    if (justify && paintJustifiedLine(ctx, runs, margin, width - margin, y)) {
+      y += lineHeight;
+      continue;
     }
     if (runs.length === 1) {
       ctx.textAlign = align;
