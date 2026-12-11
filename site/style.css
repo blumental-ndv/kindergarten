@@ -51,6 +51,7 @@ canvas { display: block; width: 100%; height: auto; background: #fcfdfb; border:
 .setup-fields { display: grid; gap: .55rem; }
 .setup-fields legend { font-weight: 650; }
 #signature-photo-status:empty, #status:empty, #setup-status:empty { display: none; }
+.contact { margin-top: 1.5rem; font-size: .9rem; }
 footer a { color: var(--accent); }
 @media (min-width: 38rem) { .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
 html[data-mini-app] body { min-height: var(--mini-app-height, 100dvh); }
