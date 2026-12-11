@@ -242,7 +242,7 @@ try {
     };
     const fillText = CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText = function (text, x, y) {
-      painted.push({ text, align: this.textAlign, x, font: this.font });
+      painted.push({ text, align: this.textAlign, x, y, width: this.measureText(text).width, font: this.font });
       return fillText.call(this, text, x, y);
     };
     Object.defineProperty(navigator, 'canShare', { value: ({ files }) => files.length === 1 });
@@ -272,12 +272,21 @@ try {
   const titleLine = pdf.painted.find(line => line.text === 'Заявление');
   assert.equal(titleLine.align, 'center');
   assert.equal(titleLine.x, 620);
-  assert.equal(pdf.painted.find(line => line.text.startsWith('Прошу разрешить')).align, 'left');
+  const bodyStart = pdf.painted.findIndex(line => line.text === 'Прошу');
+  const firstWord = pdf.painted[bodyStart];
+  assert.equal(firstWord.align, 'left');
+  assert.equal(firstWord.x, 122);
+  const nextRow = pdf.painted.findIndex((line, index) => index > bodyStart && line.y !== firstWord.y);
+  const lastWord = pdf.painted[nextRow - 1];
+  assert.ok(Math.abs(lastWord.x + lastWord.width - 1118) < 0.01);
+  const shortLine = pdf.painted.find(line => line.text === 'Строка для проверки переноса страницы.');
+  assert.equal(shortLine.x, 122);
+  assert.ok(shortLine.x + shortLine.width < 1118);
   const bold = pdf.painted.filter(line => line.font.startsWith('bold ')).map(line => line.text).join(' ');
   assert.match(bold, /Второй ребёнок/);
   assert.match(bold, /«Пример 2»/);
   assert.match(bold, /с 14\.07\.2030 по 15\.07\.2030 включительно/);
-  assert.ok(pdf.painted.some(line => line.text.startsWith('С момента получения настоящего заявления')));
+  assert.ok(pdf.painted.some(line => line.text.includes('ответственность')));
   assert.ok(pdf.painted.every(line => !line.text.includes('**')));
 
   const downloads = await mkdtemp(join(profile, 'downloads-'));
