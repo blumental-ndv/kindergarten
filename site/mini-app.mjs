@@ -71,7 +71,7 @@ function connectBackButton(button) {
   refresh();
 }
 
-export async function connectMiniApp(browserLink) {
+export async function connectMiniApp(browserLink, creditLink) {
   const launch = new URLSearchParams(location.hash.slice(1));
   const telegram = launch.has('tgWebAppVersion') || launch.has('tgWebAppData');
   const max = launch.has('WebAppVersion') || launch.has('WebAppData');
@@ -108,12 +108,14 @@ export async function connectMiniApp(browserLink) {
     window.addEventListener('resize', refresh);
     connectBackButton(bridge.api.BackButton);
     if (typeof bridge.api.openLink === 'function') {
-      browserLink.addEventListener('click', event => {
-        try {
-          bridge.api.openLink(browserLink.href);
-          event.preventDefault();
-        } catch { /* The regular link is still available. */ }
-      });
+      for (const link of [browserLink, creditLink]) {
+        link.addEventListener('click', event => {
+          try {
+            bridge.api.openLink(link.href);
+            event.preventDefault();
+          } catch { /* The regular link is still available. */ }
+        });
+      }
     }
     bridge.ready?.();
   } catch {
