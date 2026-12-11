@@ -10,6 +10,18 @@
 [hidden] { display: none !important; }
 body { margin: 0; }
 main { width: min(100% - 2rem, 48rem); margin: 2rem auto 4rem; }
+#project-credit {
+  display: block;
+  margin-bottom: 1rem;
+  padding: .65rem .85rem;
+  border: 1px solid var(--line);
+  border-radius: .6rem;
+  color: var(--accent);
+  font-size: .9rem;
+  text-decoration: none;
+}
+#project-credit span { font-weight: 650; text-decoration: underline; text-underline-offset: .15em; }
+#project-credit:hover { border-color: var(--accent); }
 header { margin: 0 0 1.5rem; }
 h1 { font-size: clamp(2rem, 7vw, 3.25rem); letter-spacing: -.05em; line-height: 1.05; margin: 0; }
 h2 { font-size: 1.2rem; margin: 0; }
