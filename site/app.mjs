@@ -469,7 +469,7 @@ if (donation) {
   $('support').hidden = false;
 }
 
-void connectMiniApp($('open-browser'));
+void connectMiniApp($('open-browser'), $('project-credit'));
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {

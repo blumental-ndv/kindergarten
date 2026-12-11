@@ -398,6 +398,12 @@ try {
     document.querySelector('#parents-form input[name=name]').labels[0].textContent,
   ]);
   assert.deepEqual(parentLabels, ['ФИО родителя (как в документах)', 'ФИО родителя (как в документах)']);
+  assert.deepEqual(await evaluate(() => {
+    const link = document.getElementById('project-credit');
+    const heading = document.querySelector('h1');
+    return [link.href, link.target, link.getBoundingClientRect().bottom < heading.getBoundingClientRect().top,
+      document.documentElement.scrollWidth === window.innerWidth];
+  }), ['https://blumental-ndv.ru/', '_blank', true, true]);
   assert.equal(await evaluate(() => document.getElementById('open-browser').hidden), true);
   await evaluate(async () => {
     window.bridgeCalls = [];
@@ -412,15 +418,16 @@ try {
     } };
     history.replaceState(null, '', '#tgWebAppVersion=8.0&tgWebAppData=fixture');
     const { connectMiniApp } = await import('./mini-app.mjs');
-    await connectMiniApp(document.getElementById('open-browser'));
+    await connectMiniApp(document.getElementById('open-browser'), document.getElementById('project-credit'));
   });
   assert.deepEqual(await evaluate(() => {
     const root = document.documentElement;
     const link = document.getElementById('open-browser');
     link.click();
+    document.getElementById('project-credit').click();
     return [root.dataset.miniApp, root.dataset.miniAppTheme,
       root.style.getPropertyValue('--mini-app-height'), link.hidden, window.bridgeCalls];
-  }), ['telegram', 'dark', '640px', false, ['ready', 'expand', origin]]);
+  }), ['telegram', 'dark', '640px', false, ['ready', 'expand', origin, 'https://blumental-ndv.ru/']]);
   assert.deepEqual(await evaluate(async () => {
     const panel = document.querySelector('#setup details');
     const api = window.Telegram.WebApp;
@@ -443,7 +450,7 @@ try {
     };
     history.replaceState(null, '', '#WebAppPlatform=android&WebAppVersion=26.2.8&WebAppData=fixture');
     const { connectMiniApp } = await import('./mini-app.mjs');
-    await connectMiniApp(document.getElementById('open-browser'));
+    await connectMiniApp(document.getElementById('open-browser'), document.getElementById('project-credit'));
   });
   assert.deepEqual(await evaluate(() => {
     const root = document.documentElement;
@@ -452,6 +459,10 @@ try {
     return [root.dataset.miniApp, root.dataset.miniAppTheme,
       root.style.getPropertyValue('--mini-app-height'), link.hidden, window.maxLink];
   }), ['max', 'dark', '610px', false, origin]);
+  assert.equal(await evaluate(() => {
+    document.getElementById('project-credit').click();
+    return window.maxLink;
+  }), 'https://blumental-ndv.ru/');
   await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
   await until(() => evaluate(() => document.documentElement.dataset.miniAppTheme === 'light'));
   await evaluate(() => {
