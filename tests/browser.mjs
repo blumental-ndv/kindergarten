@@ -376,7 +376,7 @@ try {
   }), [2, 1, 'Пример 3']);
   assert.match(await evaluate(() => document.getElementById('draft').value), /от Петрова И\. А\./);
   const privacyCopy = await evaluate(() => document.querySelector('header p').textContent);
-  assert.match(privacyCopy, /Реквизиты и подписи хранятся на вашем устройстве и не передаются сервисом/);
+  assert.equal(privacyCopy, 'Реквизиты и подписи хранятся на вашем устройстве и никуда не передаются. Использование абсолютно бесплатно.');
   const canceled = await evaluate(() => {
     window.confirm = () => false;
     document.getElementById('reset-personal-data').click();
