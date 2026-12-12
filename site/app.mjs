@@ -1,7 +1,7 @@
 import { datesFor, defaultReason, emptyState, localDate, readState, statement, storageKey } from './model.mjs';
 import { inflectName, resolveSavedNameCase, signatureName, statementFilename } from './names.mjs';
 import { makePdf } from './pdf.mjs';
-import { connectMiniApp } from './mini-app.mjs';
+import { connectMiniApp, miniAppPlatform } from './mini-app.mjs';
 import { supportLink } from './support.mjs';
 
 const $ = id => document.getElementById(id);
@@ -469,7 +469,18 @@ if (donation) {
   $('support').hidden = false;
 }
 
+const platform = miniAppPlatform(location.hash);
 void connectMiniApp($('open-browser'), $('project-credit'));
+
+if (navigator.onLine) {
+  const counter = document.createElement('iframe');
+  counter.title = 'Яндекс Метрика';
+  counter.hidden = true;
+  counter.setAttribute('sandbox', 'allow-scripts');
+  counter.referrerPolicy = 'no-referrer';
+  counter.src = `./metrika.html?platform=${platform}`;
+  document.body.append(counter);
+}
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {

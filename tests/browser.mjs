@@ -20,7 +20,8 @@ const types = { '.html': 'text/html', '.css': 'text/css', '.mjs': 'text/javascri
 let offline = false;
 let release = 1;
 const server = createServer(async (req, res) => {
-  const name = req.url === '/kindergarten/' ? 'index.html' : req.url.match(/^\/kindergarten\/((?:vendor\/)?[\w.-]+)$/)?.[1];
+  const pathname = new URL(req.url, 'http://localhost').pathname;
+  const name = pathname === '/kindergarten/' ? 'index.html' : pathname.match(/^\/kindergarten\/((?:vendor\/)?[\w.-]+)$/)?.[1];
   try {
     assert.ok(name && types[extname(name)] && !offline);
     let data = await readFile(new URL(`../site/${name}`, import.meta.url));
@@ -92,8 +93,16 @@ try {
     pending.delete(response.id);
   });
   await command('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 2, mobile: true });
+  await command('Network.enable');
+  await command('Network.setBlockedURLs', { urls: ['https://mc.yandex.ru/*', 'https://mc.yandex.com/*'] });
   await command('Page.navigate', { url: origin });
   await until(() => evaluate(() => location.pathname === '/kindergarten/' && Boolean(navigator.serviceWorker.controller)));
+  assert.deepEqual(await evaluate(async () => {
+    const frame = document.querySelector('iframe[title="Яндекс Метрика"]');
+    const { miniAppPlatform } = await import('./mini-app.mjs');
+    return [new URL(frame.src).search, frame.getAttribute('sandbox'), frame.referrerPolicy, frame.hidden,
+      miniAppPlatform('#tgWebAppData=fixture'), miniAppPlatform('#WebAppData=fixture')];
+  }), ['?platform=web', 'allow-scripts', 'no-referrer', true, 'telegram', 'max']);
   const setupResult = await evaluate(() => {
     const setup = document.getElementById('setup');
     const workspace = document.getElementById('statement-workspace');
@@ -367,7 +376,7 @@ try {
   }), [2, 1, 'Пример 3']);
   assert.match(await evaluate(() => document.getElementById('draft').value), /от Петрова И\. А\./);
   const privacyCopy = await evaluate(() => document.querySelector('header p').textContent);
-  assert.match(privacyCopy, /Реквизиты и подписи хранятся на вашем устройстве, данные никуда не передаются/);
+  assert.match(privacyCopy, /Реквизиты и подписи хранятся на вашем устройстве и не передаются сервисом/);
   const canceled = await evaluate(() => {
     window.confirm = () => false;
     document.getElementById('reset-personal-data').click();
