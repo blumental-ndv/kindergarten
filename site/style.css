@@ -58,6 +58,15 @@ canvas { display: block; width: 100%; height: auto; background: #fcfdfb; border:
   text-align: center;
 }
 footer a { color: var(--accent); }
+.privacy { margin-bottom: .35rem; }
+.privacy summary {
+  display: inline-block;
+  padding-inline: .5rem;
+  font-weight: inherit;
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+.privacy p { max-width: 34rem; margin: .35rem auto .7rem; }
 .contact a { color: inherit; text-underline-offset: .15em; }
 @media (min-width: 38rem) { .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
 html[data-mini-app] body { min-height: var(--mini-app-height, 100dvh); }
