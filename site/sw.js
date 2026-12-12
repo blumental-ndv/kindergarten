@@ -1,5 +1,5 @@
 const prefix = 'kindergarten-static-';
-const cacheName = prefix + '22';
+const cacheName = prefix + '23';
 const shell = ['./', './index.html', './style.css', './app.mjs', './model.mjs', './pdf.mjs',
   './support.mjs', './mini-app.mjs', './names.mjs', './vendor/petrovich.mjs', './app.webmanifest', './icon-192.png', './icon-512.png'];
 
@@ -23,6 +23,7 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return;
+  if (new URL(request.url).pathname.endsWith('/metrika.html')) return;
   event.respondWith((async () => {
     const cache = await caches.open(cacheName);
     // Refresh all files together during service worker updates.

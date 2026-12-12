@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://telegram.org/js/telegram-web-app.js https://st.max.ru/js/max-web-app.js; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://telegram.org/js/telegram-web-app.js https://st.max.ru/js/max-web-app.js; img-src 'self' data: blob:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#f6f7ee">
   <link rel="manifest" href="./app.webmanifest">
   <link rel="apple-touch-icon" href="./icon-192.png">
@@ -16,7 +16,7 @@
   <a id="project-credit" href="https://blumental-ndv.ru/" target="_blank" rel="noopener noreferrer">
     Проект создан при поддержке <span>Ольги Блюменталь</span>
   </a>
-  <header><h1>Заявление в детский сад</h1><p>Оформите отсутствие ребёнка. Реквизиты и подписи хранятся на вашем устройстве, данные никуда не передаются</p></header>
+  <header><h1>Заявление в детский сад</h1><p>Оформите отсутствие ребёнка. Реквизиты и подписи хранятся на вашем устройстве и не передаются сервисом</p></header>
   <form id="setup" class="card" hidden>
     <h2>Заполните реквизиты для первого заявления</h2>
     <p>Введите фамилию, имя и отчество как в документах. Падежи подставятся автоматически.</p>
@@ -147,7 +147,7 @@
     </section>
     <footer id="support" hidden><a rel="noopener noreferrer">Поддержать автора через СБП</a></footer>
   </div>
-  <footer class="contact">© Ягначков Евгений · <a href="mailto:mail@evgen1211.ru">mail@evgen1211.ru</a>.</footer>
+  <footer class="contact"><p>Для статистики посещений используется Яндекс Метрика.</p>© Ягначков Евгений · <a href="mailto:mail@evgen1211.ru">mail@evgen1211.ru</a>.</footer>
 </main>
 </body>
 </html>

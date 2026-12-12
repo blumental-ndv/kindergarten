@@ -71,11 +71,17 @@ function connectBackButton(button) {
   refresh();
 }
 
+export function miniAppPlatform(hash) {
+  const launch = new URLSearchParams(hash.slice(1));
+  if (launch.has('tgWebAppVersion') || launch.has('tgWebAppData')) return 'telegram';
+  if (launch.has('WebAppVersion') || launch.has('WebAppData')) return 'max';
+  return 'web';
+}
+
 export async function connectMiniApp(browserLink, creditLink) {
-  const launch = new URLSearchParams(location.hash.slice(1));
-  const telegram = launch.has('tgWebAppVersion') || launch.has('tgWebAppData');
-  const max = launch.has('WebAppVersion') || launch.has('WebAppData');
-  if (!telegram && !max) return;
+  const platform = miniAppPlatform(location.hash);
+  if (platform === 'web') return;
+  const telegram = platform === 'telegram';
   const getBridge = telegram ? telegramBridge : maxBridge;
 
   // Send only the canonical web app path to the host's external browser.
