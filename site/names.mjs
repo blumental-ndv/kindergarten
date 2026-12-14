@@ -74,5 +74,5 @@ export function statementFilename(name, date) {
   const safeName = Array.from(givenName).slice(0, 45).join('');
   const initial = first && last.match(/\p{L}/u)?.[0].toLocaleUpperCase('ru');
   const label = safeName && [safeName, initial && `${initial}.`].filter(Boolean).join(' ');
-  return [date, label, 'З-ие об отсутствии'].filter(Boolean).join(' — ') + '.pdf';
+  return [date, label, 'Заявление'].filter(Boolean).join(' — ') + '.pdf';
 }
