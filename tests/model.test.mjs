@@ -126,9 +126,9 @@ test('signature name keeps the surname and abbreviates given names', () => {
 test('statement filename keeps the given name and surname initial only', () => {
   const date = '2030-07-14';
   assert.equal(statementFilename('  Ёлкина   Анна-Мария Сергеевна ', date),
-    'Заявление — Анна-Мария Ё. — 2030-07-14.pdf');
-  assert.equal(statementFilename('Миронова А.С.', date), 'Заявление — А М. — 2030-07-14.pdf');
-  assert.equal(statementFilename('Анна', date), 'Заявление — Анна — 2030-07-14.pdf');
-  assert.equal(statementFilename('Миронова /', date), 'Заявление — 2030-07-14.pdf');
+    '2030-07-14 — Анна-Мария Ё. — З-ие об отсутствии.pdf');
+  assert.equal(statementFilename('Миронова А.С.', date), '2030-07-14 — А М. — З-ие об отсутствии.pdf');
+  assert.equal(statementFilename('Анна', date), '2030-07-14 — Анна — З-ие об отсутствии.pdf');
+  assert.equal(statementFilename('Миронова /', date), '2030-07-14 — З-ие об отсутствии.pdf');
   assert.ok(Buffer.byteLength(statementFilename('Миронова ' + '𐐀'.repeat(100), date)) < 255);
 });
