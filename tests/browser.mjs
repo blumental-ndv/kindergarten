@@ -303,7 +303,7 @@ try {
   const filename = await evaluate(async () => {
     const { localDate } = await import('./model.mjs');
     document.getElementById('download').click();
-    return `${localDate()} — ребёнок В. — З-ие об отсутствии.pdf`;
+    return `${localDate()} — ребёнок В. — Заявление.pdf`;
   });
   assert.equal(pdf.filename, filename);
   const downloaded = await until(async () => {
