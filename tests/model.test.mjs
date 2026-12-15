@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { datesFor, localDate, readState, statement, storageKey } from '../site/model.mjs';
+import { datesFor, isNewYearSeason, localDate, readState, statement, storageKey } from '../site/model.mjs';
 import { inflectName, signatureName, statementFilename } from '../site/names.mjs';
 import { encodePdf, wrappedLines } from '../site/pdf.mjs';
 import { supportLink } from '../site/support.mjs';
@@ -9,6 +9,16 @@ test('quick dates follow the device day and cross year boundaries', () => {
   const now = new Date(2030, 11, 31, 23, 55);
   assert.equal(localDate(now), '2030-12-31');
   assert.deepEqual(datesFor('tomorrow', '', '', now), ['2031-01-01']);
+});
+
+test('New Year header appears from December 1 through January 14 in local time', () => {
+  assert.equal(isNewYearSeason(new Date(2030, 10, 30, 23, 59)), false);
+  assert.equal(isNewYearSeason(new Date(2030, 11, 1)), true);
+  assert.equal(isNewYearSeason(new Date(2030, 11, 31)), true);
+  assert.equal(isNewYearSeason(new Date(2031, 0, 1)), true);
+  assert.equal(isNewYearSeason(new Date(2031, 0, 14, 23, 59)), true);
+  assert.equal(isNewYearSeason(new Date(2031, 0, 15)), false);
+  assert.equal(isNewYearSeason(new Date(2031, 6, 1)), false);
 });
 
 test('date and period validate both ends and collapse a same-day period', () => {

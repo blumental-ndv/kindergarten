@@ -22,6 +22,10 @@ export function localDate(now = new Date(), offset = 0) {
     .map(part => String(part).padStart(2, '0')).join('-');
 }
 
+export function isNewYearSeason(now = new Date()) {
+  return now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 14);
+}
+
 export function datesFor(mode, start, end, now = new Date()) {
   if (mode === 'today' || mode === 'tomorrow') return [localDate(now, Number(mode === 'tomorrow'))];
   if (!start || (mode === 'period' && (!end || end < start))) throw new Error('Проверьте даты отсутствия.');
