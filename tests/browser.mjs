@@ -16,7 +16,7 @@ assert.ok(chrome, 'Set CHROME_BIN to a Chrome or Chromium executable.');
 const profile = await mkdtemp(join(tmpdir(), 'kindergarten-test-'));
 
 const types = { '.html': 'text/html', '.css': 'text/css', '.mjs': 'text/javascript', '.js': 'text/javascript',
-  '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+  '.png': 'image/png', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json' };
 let offline = false;
 let release = 1;
 const server = createServer(async (req, res) => {
@@ -411,6 +411,19 @@ try {
   await command('Page.reload', { ignoreCache: false });
   await until(() => evaluate(() => document.documentElement.dataset.release === '2' &&
     document.getElementById('setup')?.hidden === false));
+  assert.deepEqual(await evaluate(async () => {
+    const header = document.querySelector('header');
+    const { isNewYearSeason } = await import('./model.mjs');
+    const matchesDate = header.classList.contains('new-year') === isNewYearSeason();
+    header.classList.add('new-year');
+    const tree = new Image();
+    tree.src = './new-year.webp';
+    await tree.decode();
+    const visible = getComputedStyle(header, '::after').backgroundImage.includes(tree.src);
+    const fits = document.documentElement.scrollWidth === window.innerWidth;
+    header.classList.toggle('new-year', isNewYearSeason());
+    return { matchesDate, visible, fits };
+  }), { matchesDate: true, visible: true, fits: true });
   const parentLabels = await evaluate(() => [
     document.querySelector('#setup input[name=parentName]').labels[0].textContent,
     document.querySelector('#parents-form input[name=name]').labels[0].textContent,

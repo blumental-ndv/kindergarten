@@ -1,4 +1,4 @@
-import { datesFor, defaultReason, emptyState, localDate, readState, statement, storageKey } from './model.mjs';
+import { datesFor, defaultReason, emptyState, isNewYearSeason, localDate, readState, statement, storageKey } from './model.mjs';
 import { inflectName, resolveSavedNameCase, signatureName, statementFilename } from './names.mjs';
 import { makePdf } from './pdf.mjs';
 import { connectMiniApp, miniAppPlatform } from './mini-app.mjs';
@@ -22,6 +22,8 @@ let hasInk = false;
 let signatureVersion = 0;
 let manuallyEdited = false;
 let lastDate = localDate();
+
+document.querySelector('header').classList.toggle('new-year', isNewYearSeason());
 
 function persist(message) {
   try {

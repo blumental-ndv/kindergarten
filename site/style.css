@@ -24,6 +24,32 @@ main { width: min(100% - 2rem, 48rem); margin: 2rem auto 4rem; }
 #project-credit:hover { border-color: var(--accent); }
 header { margin: 0 0 1.5rem; }
 h1 { font-size: clamp(2rem, 7vw, 3.25rem); letter-spacing: -.05em; line-height: 1.05; margin: 0; }
+@media screen {
+  header.new-year {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(4rem, 22vw, 7.5rem);
+    align-items: center;
+  }
+  .new-year h1 span { display: inline-block; }
+  .new-year p { grid-column: 1 / -1; }
+  .new-year::after {
+    content: "";
+    grid-area: 1 / 2;
+    height: clamp(4rem, 17vw, 6rem);
+    background:
+      url("./new-year.webp") center / contain no-repeat,
+      radial-gradient(circle at 18% 33%, #d7aa55 1.5px, transparent 2px),
+      radial-gradient(circle at 77% 14%, #e1bb73 1px, transparent 1.5px),
+      radial-gradient(circle at 88% 55%, #d7aa55 1.5px, transparent 2px),
+      radial-gradient(ellipse, #f8d78a33, transparent 70%);
+    pointer-events: none;
+  }
+}
+@media screen and (min-width: 46rem) {
+  .new-year h1 { font-size: min(6.4vw, 3.25rem); }
+  .new-year p { grid-column: 1; }
+  .new-year::after { grid-row: 1 / 3; }
+}
 h2 { font-size: 1.2rem; margin: 0; }
 h3 { font-size: 1rem; margin-bottom: 0; }
 p { margin: .55rem 0 0; }
