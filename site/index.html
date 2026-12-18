@@ -144,11 +144,25 @@
     </section>
     <section class="card">
       <h2>Готовое заявление</h2>
+      <label class="message-option"><input id="include-message" type="checkbox" checked>Добавить сообщение воспитателю</label>
+      <div id="message-panel">
+        <textarea id="teacher-message" rows="4" aria-label="Сообщение воспитателю"></textarea>
+        <button id="copy-message" type="button" class="secondary">Скопировать текст</button>
+        <p>Если мессенджер не добавит текст к PDF, вставьте его отдельно.</p>
+      </div>
       <div class="actions"><button id="download" type="button">Скачать PDF</button><button id="share" type="button" class="secondary">Поделиться PDF</button></div>
       <p id="status" role="status" aria-live="polite"></p>
       <a id="open-browser" href="./" target="_blank" rel="noopener noreferrer" hidden>Открыть в браузере</a>
     </section>
     <footer id="support" hidden><a rel="noopener noreferrer">Поддержать автора через СБП</a></footer>
+  </div>
+  <div class="invite">
+    <button id="share-app" type="button" class="secondary">Рассказать о приложении</button>
+    <div id="invite-fallback" hidden>
+      <textarea id="invite-text" readonly rows="8" aria-label="Приглашение для родителей"></textarea>
+      <button id="copy-invite" type="button" class="secondary">Скопировать приглашение</button>
+    </div>
+    <p id="invite-status" role="status"></p>
   </div>
   <footer class="contact">
     © Ягначков Евгений · <a href="mailto:mail@evgen1211.ru">mail@evgen1211.ru</a>.

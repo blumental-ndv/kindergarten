@@ -1,4 +1,4 @@
-import { datesFor, defaultReason, emptyState, isNewYearSeason, localDate, readState, statement, storageKey } from './model.mjs';
+import { datesFor, defaultReason, emptyState, isNewYearSeason, localDate, readState, statement, storageKey, teacherMessage } from './model.mjs';
 import { inflectName, resolveSavedNameCase, signatureName, statementFilename } from './names.mjs';
 import { makePdf } from './pdf.mjs';
 import { connectMiniApp, miniAppPlatform } from './mini-app.mjs';
@@ -57,7 +57,44 @@ function hasProfiles() {
   return Boolean(state.school.name && state.school.director && selected('children') && selected('parents'));
 }
 
+const includeMessage = $('include-message');
+const messageBox = $('teacher-message');
+const messagePref = 'kindergarten:include-message';
+let messageContext;
+let editedMessage = false;
+try { includeMessage.checked = storage?.getItem(messagePref) !== 'false'; } catch { /* Session only. */ }
+$('message-panel').hidden = !includeMessage.checked;
+includeMessage.addEventListener('change', () => {
+  $('message-panel').hidden = !includeMessage.checked;
+  try { storage?.setItem(messagePref, String(includeMessage.checked)); } catch { /* Session only. */ }
+});
+messageBox.addEventListener('input', () => { editedMessage = true; });
+
+function refreshMessage() {
+  const child = selected('children');
+  let dates;
+  try { dates = requestDates(); } catch { dates = []; }
+  const context = JSON.stringify([child?.id, child?.name, dates]);
+  if (context !== messageContext) editedMessage = false;
+  messageContext = context;
+  if (!editedMessage) messageBox.value = child && dates.length ? teacherMessage(child.name, dates) : '';
+}
+
+$('copy-message').addEventListener('click', async () => {
+  refreshMessage();
+  if (!messageBox.value.trim()) return status('Введите сообщение или проверьте даты.');
+  try {
+    await navigator.clipboard.writeText(messageBox.value.trim());
+    status('Сообщение скопировано.');
+  } catch {
+    messageBox.focus();
+    messageBox.select();
+    status('Текст выделен. Скопируйте его вручную.');
+  }
+});
+
 function refreshDraft() {
+  refreshMessage();
   const mode = request.elements.when.value;
   $('dates').hidden = mode === 'today' || mode === 'tomorrow';
   $('end-label').hidden = mode !== 'period';
@@ -459,9 +496,49 @@ $('share').addEventListener('click', async () => {
         : 'Попробуйте скачать PDF. Если файл не открывается, оформите заявление в браузере.');
       return;
     }
-    await navigator.share({ files });
+    refreshMessage();
+    const text = includeMessage.checked && messageBox.value.trim();
+    if (text && !navigator.canShare({ files, text })) {
+      status('Отправьте текст отдельно. Скопируйте его и снимите галочку для отправки PDF.');
+      return;
+    }
+    await navigator.share(text ? { files, text } : { files });
   } catch (error) {
     if (error.name !== 'AbortError') status(error.message);
+  }
+});
+
+// Keep invitations independent of form data, launch parameters and PDF sharing.
+const invitation = `Родители, делюсь бесплатным приложением для заявлений в детский сад. Один раз заполняете реквизиты, а потом за несколько секунд получаете PDF с подписью.
+
+Telegram — https://t.me/KinderDocBot
+MAX — https://max.ru/se1000001251_bot
+В браузере — https://blumental-ndv.github.io/kindergarten/`;
+
+const inviteStatus = $('invite-status');
+const inviteText = $('invite-text');
+$('share-app').addEventListener('click', async () => {
+  inviteStatus.textContent = '';
+  if (navigator.share) {
+    try {
+      await navigator.share({ text: invitation });
+      return;
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+    }
+  }
+  inviteText.value = invitation;
+  $('invite-fallback').hidden = false;
+  inviteText.focus();
+});
+$('copy-invite').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(invitation);
+    inviteStatus.textContent = 'Приглашение скопировано.';
+  } catch {
+    inviteText.focus();
+    inviteText.select();
+    inviteStatus.textContent = 'Текст выделен. Скопируйте его вручную.';
   }
 });
 

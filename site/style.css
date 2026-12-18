@@ -57,6 +57,11 @@ p { margin: .55rem 0 0; }
 summary { cursor: pointer; font-weight: 650; min-height: 2.75rem; align-content: center; }
 label, form, .columns { display: grid; gap: .55rem; min-width: 0; }
 .columns { gap: .9rem; }
+.message-option { grid-template-columns: auto 1fr; align-items: center; min-height: 2.75rem; cursor: pointer; }
+.message-option input[type=checkbox] { width: 1.25rem; min-height: 0; height: 1.25rem; accent-color: var(--accent); }
+#message-panel { display: grid; gap: .55rem; min-width: 0; }
+#message-panel button { justify-self: start; }
+#message-panel p { margin: 0; font-size: .9rem; }
 input, select, textarea, button { font: inherit; }
 input:not([type=radio]), select, textarea { min-width: 0; width: 100%; min-height: 2.75rem; border: 1px solid var(--line); padding: .55rem; border-radius: .5rem; background: #fcfdfb; color: inherit; }
 textarea { resize: vertical; }
@@ -77,6 +82,9 @@ canvas { display: block; width: 100%; height: auto; background: #fcfdfb; border:
 .setup-fields { display: grid; gap: .55rem; }
 .setup-fields legend { font-weight: 650; }
 #signature-photo-status:empty, #status:empty, #setup-status:empty { display: none; }
+.invite { text-align: center; margin: 1.5rem auto 0; max-width: 32rem; }
+#invite-text { margin: .75rem 0; }
+#invite-status:empty { display: none; }
 .contact {
   margin-top: 1.5rem;
   color: #59665c;
