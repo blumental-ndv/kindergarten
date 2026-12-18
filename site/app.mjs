@@ -473,9 +473,36 @@ function pdfFile() {
   return new File([makePdf(draft.value, hasInk ? canvas : null, printedName)], filename, { type: 'application/pdf' });
 }
 
-$('download').addEventListener('click', () => {
+function maxOnIOS() {
+  const launch = new URLSearchParams(location.hash.slice(1));
+  return (platform === 'max' || miniAppPlatform(location.hash) === 'max') &&
+    (window.WebApp?.platform === 'ios' || launch.get('WebAppPlatform') === 'ios' ||
+      /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+}
+
+$('download').addEventListener('click', async () => {
   try {
     const file = pdfFile();
+    const ios = maxOnIOS();
+    if (ios && navigator.share) {
+      // MAX on iOS may ignore a blob download. Offer just the file to the Files action.
+      const payload = { files: [file] };
+      try {
+        if (!navigator.canShare || navigator.canShare(payload)) {
+          status('В меню выберите «Сохранить в Файлы».');
+          await navigator.share(payload);
+          status('Если файл не сохранился, нажмите «Скачать PDF» и выберите «Сохранить в Файлы».');
+          return;
+        }
+      } catch (error) {
+        if (error.name === 'AbortError') {
+          status('Сохранение отменено.');
+          return;
+        }
+        // A restricted WebView may still support a direct download.
+      }
+    }
     const url = URL.createObjectURL(file);
     const link = document.createElement('a');
     link.href = url;
@@ -484,7 +511,9 @@ $('download').addEventListener('click', () => {
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    status('PDF подготовлен.');
+    status(ios
+      ? 'Если загрузка не началась, нажмите «Открыть в браузере». В Safari может потребоваться заново заполнить заявление.'
+      : 'PDF подготовлен.');
   } catch (error) { status(error.message); }
 });
 $('share').addEventListener('click', async () => {
