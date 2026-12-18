@@ -512,8 +512,7 @@ $('share').addEventListener('click', async () => {
 const invitation = `Родители, делюсь бесплатным приложением для заявлений в детский сад. Один раз заполняете реквизиты, а потом за несколько секунд получаете PDF с подписью.
 
 Telegram — https://t.me/KinderDocBot
-MAX — https://max.ru/se1000001251_bot
-В браузере — https://blumental-ndv.github.io/kindergarten/`;
+MAX — https://max.ru/se1000001251_bot`;
 
 const inviteStatus = $('invite-status');
 const inviteText = $('invite-text');

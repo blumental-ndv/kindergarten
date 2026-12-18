@@ -110,7 +110,7 @@ try {
   });
   assert.ok(invite.includes('https://t.me/KinderDocBot'));
   assert.ok(invite.includes('https://max.ru/se1000001251_bot'));
-  assert.ok(invite.includes('https://blumental-ndv.github.io/kindergarten/'));
+  assert.doesNotMatch(invite, /В браузере|blumental-ndv/);
   const setupResult = await evaluate(() => {
     const setup = document.getElementById('setup');
     const workspace = document.getElementById('statement-workspace');
