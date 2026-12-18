@@ -82,6 +82,9 @@ canvas { display: block; width: 100%; height: auto; background: #fcfdfb; border:
 .setup-fields { display: grid; gap: .55rem; }
 .setup-fields legend { font-weight: 650; }
 #signature-photo-status:empty, #status:empty, #setup-status:empty { display: none; }
+.invite { text-align: center; margin: 1.5rem auto 0; max-width: 32rem; }
+#invite-text { margin: .75rem 0; }
+#invite-status:empty { display: none; }
 .contact {
   margin-top: 1.5rem;
   color: #59665c;

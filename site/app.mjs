@@ -508,6 +508,40 @@ $('share').addEventListener('click', async () => {
   }
 });
 
+// Keep invitations independent of form data, launch parameters and PDF sharing.
+const invitation = `Родители, делюсь бесплатным приложением для заявлений в детский сад. Один раз заполняете реквизиты, а потом за несколько секунд получаете PDF с подписью.
+
+Telegram — https://t.me/KinderDocBot
+MAX — https://max.ru/se1000001251_bot
+В браузере — https://blumental-ndv.github.io/kindergarten/`;
+
+const inviteStatus = $('invite-status');
+const inviteText = $('invite-text');
+$('share-app').addEventListener('click', async () => {
+  inviteStatus.textContent = '';
+  if (navigator.share) {
+    try {
+      await navigator.share({ text: invitation });
+      return;
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+    }
+  }
+  inviteText.value = invitation;
+  $('invite-fallback').hidden = false;
+  inviteText.focus();
+});
+$('copy-invite').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(invitation);
+    inviteStatus.textContent = 'Приглашение скопировано.';
+  } catch {
+    inviteText.focus();
+    inviteText.select();
+    inviteStatus.textContent = 'Текст выделен. Скопируйте его вручную.';
+  }
+});
+
 const donation = supportLink();
 if (donation) {
   $('support').querySelector('a').href = donation;

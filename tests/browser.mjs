@@ -103,6 +103,14 @@ try {
     return [new URL(frame.src).search, frame.getAttribute('sandbox'), frame.referrerPolicy, frame.hidden,
       miniAppPlatform('#tgWebAppData=fixture'), miniAppPlatform('#WebAppData=fixture')];
   }), ['?platform=web', 'allow-scripts', 'no-referrer', true, 'telegram', 'max']);
+  const invite = await evaluate(() => {
+    Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
+    document.getElementById('share-app').click();
+    return document.getElementById('invite-text').value;
+  });
+  assert.ok(invite.includes('https://t.me/KinderDocBot'));
+  assert.ok(invite.includes('https://max.ru/se1000001251_bot'));
+  assert.ok(invite.includes('https://blumental-ndv.github.io/kindergarten/'));
   const setupResult = await evaluate(() => {
     const setup = document.getElementById('setup');
     const workspace = document.getElementById('statement-workspace');
@@ -278,6 +286,10 @@ try {
     document.getElementById('share').click();
     return [matches, window.copied, edited, Object.keys(window.lastShare), document.getElementById('message-panel').hidden];
   }), [true, 'Мой вариант', 'Мой вариант', ['files'], true]);
+  assert.deepEqual(await evaluate(() => {
+    document.getElementById('share-app').click();
+    return window.lastShare;
+  }), { text: invite });
   assert.equal(pdf.signature, '%PDF-1.4');
   assert.equal(pdf.type, 'application/pdf');
   assert.ok(pdf.pages > 1);
