@@ -74,10 +74,11 @@ function refreshMessage() {
   const child = selected('children');
   let dates;
   try { dates = requestDates(); } catch { dates = []; }
-  const context = JSON.stringify([child?.id, child?.name, dates]);
+  const message = child ? teacherMessage(child.name, dates, manuallyEdited ? draft.value : '') : '';
+  const context = JSON.stringify([child?.id, message]);
   if (context !== messageContext) editedMessage = false;
   messageContext = context;
-  if (!editedMessage) messageBox.value = child && dates.length ? teacherMessage(child.name, dates) : '';
+  if (!editedMessage) messageBox.value = message;
 }
 
 $('copy-message').addEventListener('click', async () => {
@@ -350,7 +351,7 @@ request.addEventListener('input', () => {
   refreshDraft();
   if (manuallyEdited) status('В тексте есть правки. Сверьте его с новыми параметрами или обновите из реквизитов и дат.');
 });
-draft.addEventListener('input', () => { manuallyEdited = true; });
+draft.addEventListener('input', () => { manuallyEdited = true; refreshMessage(); });
 $('reset-draft').addEventListener('click', () => {
   manuallyEdited = false;
   refreshDraft();

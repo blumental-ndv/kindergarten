@@ -143,15 +143,15 @@ test('statement filename keeps the given name and surname initial only', () => {
   assert.ok(Buffer.byteLength(statementFilename('Миронова ' + '𐐀'.repeat(100), date)) < 255);
 });
 
-test('teacher message uses local greeting, child label and absence dates only', () => {
+test('teacher message gives the absence dates even across New Year', () => {
   const name = 'Яблоков Алексей Петрович';
-  const date = new Date(2030, 11, 31, 8);
-  assert.equal(teacherMessage(name, ['2030-12-31'], date),
-    'Доброе утро! Алексей Я. сегодня пропускает детский сад. Заявление прикрепляю.');
-  date.setHours(18);
-  assert.equal(teacherMessage(name, ['2031-01-01'], date),
-    'Добрый вечер! Алексей Я. завтра пропустит детский сад. Заявление прикрепляю.');
-  date.setHours(12);
-  assert.match(teacherMessage(name, ['2031-01-03'], date), /^Добрый день! Алексей Я. будет отсутствовать 03\.01\.2031/);
-  assert.match(teacherMessage(name, ['2031-01-03', '2031-01-06'], date), /с 03\.01\.2031 по 06\.01\.2031 включительно/);
+  const now = new Date(2030, 11, 31, 23);
+  assert.equal(teacherMessage(name, datesFor('today', '', '', now)),
+    'Здравствуйте! Алексей Я. будет отсутствовать 31.12.2030. Заявление прикрепляю.');
+  assert.equal(teacherMessage(name, datesFor('tomorrow', '', '', now)),
+    'Здравствуйте! Алексей Я. будет отсутствовать 01.01.2031. Заявление прикрепляю.');
+  assert.equal(teacherMessage(name, ['2030-12-31', '2031-01-03']),
+    'Здравствуйте! Алексей Я. будет отсутствовать с 31.12.2030 по 03.01.2031 включительно. Заявление прикрепляю.');
+  assert.equal(teacherMessage(name, ['2031-01-01'], 'отсутствовать в детском саду **04.01.2031**. Дата составления: 31.12.2030'),
+    'Здравствуйте! Алексей Я. будет отсутствовать 04.01.2031. Заявление прикрепляю.');
 });
