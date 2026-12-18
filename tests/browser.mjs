@@ -338,6 +338,21 @@ try {
     }
   });
   assert.equal(downloaded.subarray(0, 8).toString(), '%PDF-1.4');
+  assert.deepEqual(await evaluate(async () => {
+    const url = location.href;
+    history.replaceState(null, '', '#WebAppPlatform=ios&WebAppVersion=26.2.8');
+    const download = document.getElementById('download');
+    const option = document.getElementById('include-message');
+    option.click();
+    window.lastShare = null;
+    download.click();
+    await Promise.resolve();
+    const payload = window.lastShare;
+    option.click();
+    history.replaceState(null, '', url);
+    return [Object.keys(payload), payload.files.length, payload.files[0].name, payload.files[0].type,
+      document.getElementById('status').textContent.includes('Сохранить в Файлы')];
+  }), [['files'], 1, filename, 'application/pdf', true]);
 
   assert.deepEqual(await evaluate(() => {
     const canvas = document.getElementById('signature');
