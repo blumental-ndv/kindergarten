@@ -108,9 +108,18 @@ try {
     document.getElementById('share-app').click();
     return document.getElementById('invite-text').value;
   });
-  assert.ok(invite.includes('https://t.me/KinderDocBot'));
-  assert.ok(invite.includes('https://max.ru/se1000001251_bot'));
-  assert.doesNotMatch(invite, /В браузере|blumental-ndv/);
+  assert.deepEqual(invite.match(/https:\/\/\S+/g), [
+    'https://t.me/KinderDocBot?startapp',
+    'https://max.ru/se1000001251_bot?startapp',
+    'https://blumental-ndv.github.io/kindergarten/',
+  ]);
+  assert.equal(await evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: async text => { window.copiedInvite = text; },
+    } });
+    document.getElementById('copy-invite').click();
+    return window.copiedInvite;
+  }), invite);
   const setupResult = await evaluate(() => {
     const setup = document.getElementById('setup');
     const workspace = document.getElementById('statement-workspace');
