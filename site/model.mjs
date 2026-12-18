@@ -1,4 +1,4 @@
-import { detectNameGender, inflectName, resolveSavedNameCase } from './names.mjs';
+import { childLabel, detectNameGender, inflectName, resolveSavedNameCase } from './names.mjs';
 
 export const storageKey = 'kindergarten:v1';
 export const defaultReason = 'по семейным обстоятельствам';
@@ -33,6 +33,19 @@ export function datesFor(mode, start, end, now = new Date()) {
 }
 
 const format = date => date.split('-').reverse().join('.');
+
+export function teacherMessage(name, dates, now = new Date()) {
+  const hour = now.getHours();
+  const greeting = hour >= 5 && hour < 12 ? 'Доброе утро' : hour >= 18 ? 'Добрый вечер' : 'Добрый день';
+  const child = childLabel(name) || 'Ребёнок';
+  const [start, end] = dates;
+  let absence;
+  if (end) absence = `будет отсутствовать с ${format(start)} по ${format(end)} включительно`;
+  else if (start === localDate(now)) absence = 'сегодня пропускает детский сад';
+  else if (start === localDate(now, 1)) absence = 'завтра пропустит детский сад';
+  else absence = `будет отсутствовать ${format(start)}`;
+  return `${greeting}! ${child} ${absence}. Заявление прикрепляю.`;
+}
 
 function schoolAddress(name) {
   if (/^в\s/iu.test(name)) return name;
