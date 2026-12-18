@@ -68,11 +68,14 @@ export function signatureName(name) {
   return [last, ...initials.map(letter => `${letter.toLocaleUpperCase('ru')}.`)].join(' ');
 }
 
-export function statementFilename(name, date) {
+export function childLabel(name) {
   const [last, first] = name.trim().normalize('NFC').split(/\s+/);
   const givenName = (first ?? last).match(/^\p{L}[\p{L}\p{M}'’-]*/u)?.[0] ?? '';
   const safeName = Array.from(givenName).slice(0, 45).join('');
   const initial = first && last.match(/\p{L}/u)?.[0].toLocaleUpperCase('ru');
-  const label = safeName && [safeName, initial && `${initial}.`].filter(Boolean).join(' ');
-  return [date, label, 'Заявление'].filter(Boolean).join(' — ') + '.pdf';
+  return safeName && [safeName, initial && `${initial}.`].filter(Boolean).join(' ');
+}
+
+export function statementFilename(name, date) {
+  return [date, childLabel(name), 'Заявление'].filter(Boolean).join(' — ') + '.pdf';
 }
