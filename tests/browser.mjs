@@ -275,7 +275,7 @@ try {
   assert.deepEqual(await evaluate(async () => {
     const field = document.getElementById('teacher-message');
     const original = window.lastShare.text;
-    const matches = original === field.value && original.includes('ребёнок В. завтра');
+    const matches = original === field.value && original === 'Здравствуйте! ребёнок В. будет отсутствовать с 14.07.2030 по 15.07.2030 включительно. Заявление прикрепляю.';
     field.value = 'Мой вариант';
     field.dispatchEvent(new Event('input'));
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: async text => { window.copied = text; } } });

@@ -34,17 +34,15 @@ export function datesFor(mode, start, end, now = new Date()) {
 
 const format = date => date.split('-').reverse().join('.');
 
-export function teacherMessage(name, dates, now = new Date()) {
-  const hour = now.getHours();
-  const greeting = hour >= 5 && hour < 12 ? 'Доброе утро' : hour >= 18 ? 'Добрый вечер' : 'Добрый день';
+function absencePeriod([start, end]) {
+  return end ? `с ${format(start)} по ${format(end)} включительно` : format(start);
+}
+
+export function teacherMessage(name, dates, editedDraft = '') {
   const child = childLabel(name) || 'Ребёнок';
-  const [start, end] = dates;
-  let absence;
-  if (end) absence = `будет отсутствовать с ${format(start)} по ${format(end)} включительно`;
-  else if (start === localDate(now)) absence = 'сегодня пропускает детский сад';
-  else if (start === localDate(now, 1)) absence = 'завтра пропустит детский сад';
-  else absence = `будет отсутствовать ${format(start)}`;
-  return `${greeting}! ${child} ${absence}. Заявление прикрепляю.`;
+  const editedPeriod = editedDraft.match(/отсутствовать в детском саду\s+(?:\*\*)?((?:с )?\d{2}\.\d{2}\.\d{4}(?: по \d{2}\.\d{2}\.\d{4}(?: включительно)?)?)/iu)?.[1];
+  const period = editedPeriod || (dates.length && absencePeriod(dates));
+  return period ? `Здравствуйте! ${child} будет отсутствовать ${period}. Заявление прикрепляю.` : '';
 }
 
 function schoolAddress(name) {
@@ -53,7 +51,7 @@ function schoolAddress(name) {
 }
 
 export function statement({ school, child, parent, dates, reason = defaultReason, now = new Date() }) {
-  const absence = dates.length === 2 ? `с ${format(dates[0])} по ${format(dates[1])} включительно` : format(dates[0]);
+  const absence = absencePeriod(dates);
   const gender = school.directorGender || detectNameGender(school.director);
   const salutation = gender === 'female' ? 'Заведующей' : 'Заведующему';
   const directorName = resolveSavedNameCase(school.director, school.directorCase, 'dative', school.directorCaseManual) ?? school.director;
