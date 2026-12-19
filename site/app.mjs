@@ -547,10 +547,7 @@ const invitation = `👋 Родители, делюсь бесплатным п�
 https://t.me/KinderDocBot?startapp
 
 🟣 MAX
-https://max.ru/se1000001251_bot?startapp
-
-🌐 В браузере
-https://blumental-ndv.github.io/kindergarten/`;
+https://max.ru/se1000001251_bot?startapp`;
 
 const inviteStatus = $('invite-status');
 const inviteText = $('invite-text');

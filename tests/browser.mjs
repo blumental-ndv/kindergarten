@@ -113,7 +113,6 @@ try {
     'Один раз заполняете реквизиты, а дальше — готовое заявление с подписью за несколько секунд.',
     '🔵 Telegram\nhttps://t.me/KinderDocBot?startapp',
     '🟣 MAX\nhttps://max.ru/se1000001251_bot?startapp',
-    '🌐 В браузере\nhttps://blumental-ndv.github.io/kindergarten/',
   ]);
   assert.equal(await evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
