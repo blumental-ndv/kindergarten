@@ -539,11 +539,15 @@ $('share').addEventListener('click', async () => {
 });
 
 // Keep invitations independent of form data, launch parameters and PDF sharing.
-const invitation = `Родители, делюсь бесплатным приложением для заявлений в детский сад. Один раз заполняете реквизиты, а потом за несколько секунд получаете PDF с подписью.
+const invitation = `👋 Родители, делюсь бесплатным приложением для оформления заявлений в детский сад.
 
-Telegram — https://t.me/KinderDocBot?startapp
-MAX — https://max.ru/se1000001251_bot?startapp
-В браузере — https://blumental-ndv.github.io/kindergarten/`;
+Один раз заполняете реквизиты, а дальше — готовое заявление с подписью за несколько секунд.
+
+🔵 Telegram
+https://t.me/KinderDocBot?startapp
+
+🟣 MAX
+https://max.ru/se1000001251_bot?startapp`;
 
 const inviteStatus = $('invite-status');
 const inviteText = $('invite-text');
