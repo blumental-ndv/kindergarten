@@ -108,10 +108,11 @@ try {
     document.getElementById('share-app').click();
     return document.getElementById('invite-text').value;
   });
-  assert.deepEqual(invite.match(/https:\/\/\S+/g), [
-    'https://t.me/KinderDocBot?startapp',
-    'https://max.ru/se1000001251_bot?startapp',
-    'https://blumental-ndv.github.io/kindergarten/',
+  assert.deepEqual(invite.split('\n\n'), [
+    '👋 Родители, делюсь бесплатным приложением для оформления заявлений в детский сад.',
+    'Один раз заполняете реквизиты, а дальше — готовое заявление с подписью за несколько секунд.',
+    '🔵 Telegram\nhttps://t.me/KinderDocBot?startapp',
+    '🟣 MAX\nhttps://max.ru/se1000001251_bot?startapp',
   ]);
   assert.equal(await evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
